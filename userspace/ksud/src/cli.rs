@@ -144,6 +144,30 @@ enum Commands {
     #[command(name = "soft-reboot")]
     SoftReboot,
 
+    /// Inject a shared library into a running app process (parasitic host)
+    Inject {
+        /// Target package name
+        #[arg(long)]
+        pkg: Option<String>,
+        /// Target pid (takes precedence over --pkg)
+        #[arg(long)]
+        pid: Option<i32>,
+        /// Path of the .so to load inside the target
+        #[arg(long)]
+        lib: String,
+        /// Only resolve addresses and print the plan
+        #[arg(long, default_value_t = false)]
+        dry_run: bool,
+    },
+    /// Check whether a library is already mapped in a target process
+    InjectStatus {
+        #[arg(long)]
+        pkg: Option<String>,
+        #[arg(long)]
+        pid: Option<i32>,
+        #[arg(long)]
+        lib: String,
+    },
     /// Susfs management
     Susfs {
         #[command(subcommand)]
@@ -888,6 +912,12 @@ pub fn run() -> Result<()> {
 
         Commands::Insmod { module, params } => debug::insmod(&module, &params),
 
+        Commands::Inject { pkg, pid, lib, dry_run } => {
+            crate::inject::inject(pkg.as_deref(), pid, &lib, dry_run)
+        }
+        Commands::InjectStatus { pkg, pid, lib } => {
+            crate::inject::verify(pkg.as_deref(), pid, &lib)
+        }
         Commands::Susfs { command } => match command {
             SusfsAction::Load { kmi } => crate::susfsd::load(kmi.as_deref()),
             SusfsAction::Unload => crate::susfsd::unload(),

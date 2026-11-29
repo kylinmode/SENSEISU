@@ -141,6 +141,11 @@ fn init_driver_fd() -> Option<RawFd> {
 }
 
 // ioctl wrapper using libc
+/// 给其它模块用的 ioctl 封装
+pub fn ksuctl_public<T>(request: u32, arg: *mut T) -> Result<i32> {
+    ksuctl(request, arg)
+}
+
 fn ksuctl<T>(request: u32, arg: *mut T) -> Result<i32> {
     ksuctl_raw(request, arg).map_err(|e| anyhow::anyhow!("ksuctl failed: {e}"))
 }
