@@ -557,6 +557,13 @@ enum SusfsAction {
         #[arg(action = clap::ArgAction::Set)]
         enabled: bool,
     },
+    /// Hide kernel module names from /proc/modules (add/del/list)
+    HideModules {
+        #[arg(value_parser = ["add", "del", "list"])]
+        action: String,
+        #[arg(num_args = 0..)]
+        names: Vec<String>,
+    },
     /// Re-apply all saved SUSFS settings
     Apply,
     /// Print saved SUSFS settings
@@ -902,6 +909,11 @@ pub fn run() -> Result<()> {
             SusfsAction::SetAvcLogSpoof { enabled } => susfsd::set_avc_log_spoof(enabled),
             SusfsAction::SetLog { enabled } => susfsd::set_log_enabled(enabled),
             SusfsAction::SetHideSusMnts { enabled } => susfsd::set_hide_sus_mnts(enabled),
+            SusfsAction::HideModules { action, names } => match action.as_str() {
+                "add" => susfsd::hide_modules(&names),
+                "del" => susfsd::unhide_modules(&names),
+                _ => susfsd::list_hide_modules(),
+            },
             SusfsAction::Apply => susfsd::apply_saved_config(),
             SusfsAction::Config => susfsd::show_config(),
             SusfsAction::Support => susfsd::show_features(true),

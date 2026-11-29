@@ -320,6 +320,8 @@ const CFG_CMDLINE: &str = "cmdline";
 const CFG_AVC_LOG_SPOOF: &str = "avc_log_spoof";
 const CFG_LOG_ENABLED: &str = "log_enabled";
 const CFG_HIDE_SUS_MNTS: &str = "hide_sus_mnts";
+const CFG_HIDE_MODULES: &str = "hide_modules";
+const SUSFS_HIDE_MODULES_NODE: &str = "/proc/susfs_hide_modules";
 
 #[repr(C)]
 struct SusPath {
@@ -552,6 +554,11 @@ pub fn apply_saved_config() -> Result<()> {
     let _ = set_bool_syscall(CMD_SUSFS_ENABLE_AVC_LOG_SPOOFING, cfg_bool(CFG_AVC_LOG_SPOOF), "AVC 日志伪装");
     let _ = set_bool_syscall(CMD_SUSFS_ENABLE_LOG, cfg_bool(CFG_LOG_ENABLED), "SUSFS 日志");
     let _ = set_bool_syscall(CMD_SUSFS_HIDE_SUS_MNTS_FOR_NON_SU_PROCS, cfg_bool(CFG_HIDE_SUS_MNTS), "挂载隐藏");
+    if let Some(mods) = read_cfg(CFG_HIDE_MODULES) {
+        for m in mods.split('|').filter(|s| !s.is_empty()) {
+            let _ = push_hide_module(m);
+        }
+    }
     Ok(())
 }
 
@@ -564,5 +571,67 @@ pub fn show_config() -> Result<()> {
     println!("avc_log_spoof={}", cfg_bool(CFG_AVC_LOG_SPOOF));
     println!("log_enabled={}", cfg_bool(CFG_LOG_ENABLED));
     println!("hide_sus_mnts={}", cfg_bool(CFG_HIDE_SUS_MNTS));
+    Ok(())
+}
+
+
+// ── 模块名隐藏（/proc/modules、/sys/module、kallsyms）─────────
+fn push_hide_module(name: &str) -> Result<()> {
+    use std::io::Write;
+    ensure!(
+        !name.is_empty() && name.len() < 64 && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_'),
+        "模块名不合法"
+    );
+    let mut f = std::fs::OpenOptions::new()
+        .write(true)
+        .open(SUSFS_HIDE_MODULES_NODE)
+        .context("打不开 /proc/susfs_hide_modules（SUSFS 未加载？）")?;
+    writeln!(f, "add {name}").context("写入失败")?;
+    Ok(())
+}
+
+pub fn list_hide_modules() -> Result<()> {
+    for m in read_cfg(CFG_HIDE_MODULES).unwrap_or_default().split('|').filter(|s| !s.is_empty()) {
+        println!("{m}");
+    }
+    Ok(())
+}
+
+pub fn hide_modules(names: &[String]) -> Result<()> {
+    let mut list: Vec<String> = read_cfg(CFG_HIDE_MODULES)
+        .unwrap_or_default()
+        .split('|')
+        .filter(|s| !s.is_empty())
+        .map(str::to_owned)
+        .collect();
+    for n in names {
+        let n = n.trim();
+        if n.is_empty() { continue; }
+        if !list.iter().any(|x| x == n) {
+            list.push(n.to_owned());
+        }
+        push_hide_module(n)?;
+    }
+    write_cfg(CFG_HIDE_MODULES, &list.join("|"))?;
+    println!("已隐藏模块名：{}", list.join(", "));
+    Ok(())
+}
+
+pub fn unhide_modules(names: &[String]) -> Result<()> {
+    use std::io::Write;
+    let mut list: Vec<String> = read_cfg(CFG_HIDE_MODULES)
+        .unwrap_or_default()
+        .split('|')
+        .filter(|s| !s.is_empty() && !names.iter().any(|n| n == s))
+        .map(str::to_owned)
+        .collect();
+    if let Ok(mut f) = std::fs::OpenOptions::new().write(true).open(SUSFS_HIDE_MODULES_NODE) {
+        for n in names {
+            let _ = writeln!(f, "del {}", n.trim());
+        }
+    }
+    list.sort();
+    write_cfg(CFG_HIDE_MODULES, &list.join("|"))?;
+    println!("已取消隐藏");
     Ok(())
 }

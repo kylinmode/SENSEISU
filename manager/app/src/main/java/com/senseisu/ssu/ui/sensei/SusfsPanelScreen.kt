@@ -108,6 +108,7 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
     var showAdd by remember { mutableStateOf(false) }
     var confText by remember { mutableStateOf("") }
     var confExists by remember { mutableStateOf(true) }
+    var hiddenModules by remember { mutableStateOf<List<String>>(emptyList()) }
 
     fun reload() {
         scope.launch {
@@ -128,6 +129,7 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
                     getKey(text, "avc_log_spoof"),
                     getKey(text, "log_enabled"),
                     getKey(text, "hide_sus_mnts"),
+                    getKey(text, "hide_modules"),
                 )
             }
             version = data[0].trim()
@@ -144,6 +146,7 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
                 avcSpoof = data[7] == "true"
                 logEnabled = data[8] == "true"
                 hideMnts = data[9] == "true"
+            hiddenModules = data[10].split("|").filter { it.isNotBlank() }
             }
         }
     }
@@ -390,6 +393,95 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
                         writeModel(paths, unameRelease, unameVersion, cmdline, avcSpoof, logEnabled, hideMnts)
                         exec("挂载隐藏已${if (on) "开启" else "关闭"}", "susfs apply")
                     }
+                }
+            }
+
+            // 模块名隐藏
+            Card(shape = RoundedCornerShape(18.dp)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("内核模块名隐藏", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                    Text(
+                        if (hiddenModules.isEmpty()) "未隐藏（/proc/modules 里能看到 kernelsu）"
+                        else "已隐藏：" + hiddenModules.joinToString(", "),
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = {
+                                busy = true
+                                scope.launch {
+                                    val out = withContext(Dispatchers.IO) {
+                                        val r = execKsudOutputRaw("${ksudPath()} susfs hide-modules add kernelsu susfs_guard_lkm")
+                                        log("hide-modules add\n$r")
+                                        r
+                                    }
+                                    busy = false
+                                    reload()
+                                    snackbar.showSnackbar(out.ifBlank { "已隐藏模块名" })
+                                }
+                            },
+                            shape = RoundedCornerShape(12.dp),
+                            enabled = !busy,
+                        ) { Text("隐藏 kernelsu / susfs") }
+                        OutlinedButton(
+                            onClick = {
+                                busy = true
+                                scope.launch {
+                                    val out = withContext(Dispatchers.IO) {
+                                        execKsudOutputRaw("${ksudPath()} susfs hide-modules del kernelsu susfs_guard_lkm")
+                                    }
+                                    busy = false
+                                    reload()
+                                    snackbar.showSnackbar(out.ifBlank { "已恢复显示" })
+                                }
+                            },
+                            shape = RoundedCornerShape(12.dp),
+                            enabled = !busy,
+                        ) { Text("恢复显示") }
+                    }
+                }
+            }
+
+            // 游戏隐身预设
+            Card(shape = RoundedCornerShape(18.dp)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("游戏隐身预设", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                    Text(
+                        "只隐藏敏感子目录（不藏整个 /data/adb），开挂载隐藏、隐藏模块名、伪装 uname。",
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Button(
+                        onClick = {
+                            paths = listOf(
+                                "/data/adb/modules",
+                                "/data/adb/ksu",
+                                "/data/adb/ssu",
+                                "/data/local/tmp",
+                            )
+                            hideMnts = true
+                            val real = runCatching { ShellUtils.fastCmd("uname -r") }.getOrDefault("").trim()
+                            if (real.isNotBlank()) unameRelease = real
+                            if (unameVersion.isBlank()) unameVersion = "#1 SMP PREEMPT"
+                            writeModel(paths, unameRelease, unameVersion, cmdline, avcSpoof, logEnabled, hideMnts)
+                            busy = true
+                            scope.launch {
+                                withContext(Dispatchers.IO) {
+                                    execKsudOutputRaw("${ksudPath()} susfs hide-modules add kernelsu susfs_guard_lkm")
+                                }
+                                val out = withContext(Dispatchers.IO) {
+                                    execKsudOutputRaw("${ksudPath()} susfs apply")
+                                }
+                                busy = false
+                                reload()
+                                snackbar.showSnackbar(out.ifBlank { "隐身预设已应用" })
+                            }
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        enabled = !busy,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text("一键应用隐身预设") }
                 }
             }
 
