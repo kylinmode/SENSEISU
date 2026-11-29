@@ -132,6 +132,32 @@ public final class Panel {
         mgrBtn.setTextSize(12);
         btns.addView(mgrBtn);
 
+        // 电源菜单
+        TextView pwrTitle = new TextView(ctx);
+        pwrTitle.setText("电源");
+        pwrTitle.setTextColor(0xFF1B2A38);
+        pwrTitle.setTextSize(15);
+        LinearLayout.LayoutParams pt = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        pt.topMargin = 20;
+        body.addView(pwrTitle, pt);
+
+        LinearLayout pwr1 = new LinearLayout(ctx);
+        pwr1.setOrientation(LinearLayout.HORIZONTAL);
+        body.addView(pwr1);
+
+        pwr1.addView(powerBtn(ctx, "重启", "svc power reboot || reboot"));
+        pwr1.addView(powerBtn(ctx, "软重启", "setprop ctl.restart zygote"));
+        pwr1.addView(powerBtn(ctx, "Recovery", "reboot recovery"));
+
+        LinearLayout pwr2 = new LinearLayout(ctx);
+        pwr2.setOrientation(LinearLayout.HORIZONTAL);
+        body.addView(pwr2);
+
+        pwr2.addView(powerBtn(ctx, "Bootloader", "reboot bootloader"));
+        pwr2.addView(powerBtn(ctx, "9008", "reboot edl"));
+        pwr2.addView(powerBtn(ctx, "关机", "svc power shutdown"));
+
         logView = new TextView(ctx);
         logView.setTextColor(0xFF33414F);
         logView.setTextSize(10);
@@ -178,6 +204,20 @@ public final class Panel {
 
         refreshStatus();
         return root;
+    }
+
+    private static Button powerBtn(final Context ctx, String label, final String cmd) {
+        Button b = new Button(ctx);
+        b.setText(label);
+        b.setTextSize(11);
+        b.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                String r = ssuRunNative(cmd);
+                Toast.makeText(ctx, r == null || r.isEmpty() ? "已执行" : r,
+                        Toast.LENGTH_SHORT).show();
+            }
+        });
+        return b;
     }
 
     private static void refreshStatus() {

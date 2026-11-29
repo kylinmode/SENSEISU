@@ -150,7 +150,18 @@ fun HostInjectScreen(navigator: DestinationsNavigator) {
                         "cp /data/data/com.senseisu.ssu/assets/hostui.apk /data/ssu/hostui.apk && chmod 644 /data/ssu/hostui.apk"
                 )
                 if (andInject && hostPkg.isNotBlank()) {
-                    execKsudOutputRaw("${ksudPathForDiagnostics()} inject --pkg $hostPkg --lib $HOST_LIB")
+                    // ① 把 ksud 装到 /data/adb（卸载管理器后仍然可用）
+                    execKsudOutputRaw("${ksudPathForDiagnostics()} install")
+                    // ② 给宿主 App 授权 root（写进 allowlist，重启仍有效）
+                    val grant = execKsudOutputRaw("${ksudPathForDiagnostics()} su grant $hostPkg")
+                    // ③ 立刻注入一次
+                    val injected = execKsudOutputRaw("${ksudPathForDiagnostics()} inject --pkg $hostPkg --lib $HOST_LIB")
+                    // ④ 起守护，浏览器重启/关闭页面后自动补注入
+                    ShellUtils.fastCmd(
+                        "(setsid /data/adb/ksu/bin/ksud inject --watch --pkg $hostPkg --lib $HOST_LIB " +
+                            "> /dev/null 2>&1 &) ; echo started"
+                    )
+                    listOf(grant, injected).filter { it.isNotBlank() }.joinToString("\n")
                 } else ""
             }
             busy = false

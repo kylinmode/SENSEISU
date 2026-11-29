@@ -421,3 +421,45 @@ pub fn set_profile(file: Option<&str>) -> Result<()> {
     let uid = resolve_uid(&profile.key, profile.uid)?;
     ksucalls::set_app_profile(&to_kernel(&profile, uid)?)
 }
+
+/// 直接给某个包授权 root（写进 allowlist，重启后依然有效）
+pub fn grant_root(pkg: &str) -> Result<()> {
+    let uid = resolve_uid(pkg, None)?;
+    let profile = AppProfile {
+        key: pkg.to_string(),
+        uid: Some(uid),
+        stored: false,
+        allow_su: true,
+        root: Some(RootProfile {
+            use_default: true,
+            template: None,
+            uid: 0,
+            gid: 0,
+            groups: vec![],
+            capabilities: vec![],
+            selinux_domain: String::new(),
+            namespace: Namespace::Inherited,
+            flags: vec![],
+        }),
+        non_root: None,
+    };
+    ksucalls::set_app_profile(&to_kernel(&profile, uid)?)?;
+    println!("{pkg} (uid {uid}) 已授权 root");
+    Ok(())
+}
+
+/// 撤销某个包的 root 授权
+pub fn revoke_root(pkg: &str) -> Result<()> {
+    let uid = resolve_uid(pkg, None)?;
+    let profile = AppProfile {
+        key: pkg.to_string(),
+        uid: Some(uid),
+        stored: false,
+        allow_su: false,
+        root: None,
+        non_root: Some(NonRootProfile { use_default: true, umount_modules: false }),
+    };
+    ksucalls::set_app_profile(&to_kernel(&profile, uid)?)?;
+    println!("{pkg} (uid {uid}) 已撤销 root");
+    Ok(())
+}

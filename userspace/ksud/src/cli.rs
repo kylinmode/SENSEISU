@@ -144,6 +144,13 @@ enum Commands {
     #[command(name = "soft-reboot")]
     SoftReboot,
 
+    /// Manage superuser grant for a package (works without the manager app)
+    Su {
+        #[arg(value_parser = ["grant", "revoke"])]
+        action: String,
+        /// Package name
+        pkg: String,
+    },
     /// Inject a shared library into a running app process (parasitic host)
     Inject {
         /// Target package name
@@ -158,6 +165,9 @@ enum Commands {
         /// Only resolve addresses and print the plan
         #[arg(long, default_value_t = false)]
         dry_run: bool,
+        /// Keep watching and re-inject when the app restarts
+        #[arg(long, default_value_t = false)]
+        watch: bool,
     },
     /// Check whether a library is already mapped in a target process
     InjectStatus {
@@ -912,8 +922,17 @@ pub fn run() -> Result<()> {
 
         Commands::Insmod { module, params } => debug::insmod(&module, &params),
 
-        Commands::Inject { pkg, pid, lib, dry_run } => {
-            crate::inject::inject(pkg.as_deref(), pid, &lib, dry_run)
+        Commands::Su { action, pkg } => match action.as_str() {
+            "grant" => crate::profile::grant_root(&pkg),
+            _ => crate::profile::revoke_root(&pkg),
+        },
+        Commands::Inject { pkg, pid, lib, dry_run, watch } => {
+            if watch {
+                let p = pkg.ok_or_else(|| anyhow::anyhow!("--watch 需要 --pkg"))?;
+                crate::inject::watch(&p, &lib, 5)
+            } else {
+                crate::inject::inject(pkg.as_deref(), pid, &lib, dry_run)
+            }
         }
         Commands::InjectStatus { pkg, pid, lib } => {
             crate::inject::verify(pkg.as_deref(), pid, &lib)

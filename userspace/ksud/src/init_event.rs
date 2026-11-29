@@ -61,6 +61,8 @@ pub fn on_post_fs_data() -> Result<()> {
     if let Err(e) = crate::susfsd::load_if_autoload_enabled() {
         warn!("SUSFS auto-load failed: {e:#}");
     }
+    start_host_watcher();
+
     if let Err(e) = crate::susfsd::apply_saved_config() {
         warn!("SUSFS 配置下发失败: {e:#}");
     }
@@ -226,4 +228,49 @@ fn catch_bootlog(logname: &str, command: &[&str]) -> Result<()> {
     }
 
     Ok(())
+}
+
+/// 开机读 /data/ssu/host.conf：若启用了寄生宿主，就在后台起一个注入守护进程。
+/// 这样即使管理器被卸载，浏览器里的 SSU 也能继续用（重启后自动恢复）。
+fn start_host_watcher() {
+    const CONF: &str = "/data/ssu/host.conf";
+    let Ok(text) = std::fs::read_to_string(CONF) else { return };
+
+    let mut enabled = false;
+    let mut pkg = String::new();
+    for line in text.lines() {
+        let line = line.trim();
+        if line.is_empty() || line.starts_with('#') { continue; }
+        let Some((k, v)) = line.split_once('=') else { continue };
+        match k.trim() {
+            "enabled" => enabled = v.trim() == "1",
+            "pkg" => pkg = v.trim().to_string(),
+            _ => {}
+        }
+    }
+    if !enabled || pkg.is_empty() { return; }
+
+    let exe = match std::env::current_exe() {
+        Ok(p) => p,
+        Err(e) => { warn!("host watcher: cannot resolve ksud path: {e}"); return; }
+    };
+
+    let mut cmd = std::process::Command::new(exe);
+    cmd.args(["inject", "--watch", "--pkg", &pkg, "--lib", "/data/ssu/libssu_host.so"])
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null());
+
+    unsafe {
+        use std::os::unix::process::CommandExt;
+        cmd.pre_exec(|| {
+            libc::setsid();
+            Ok(())
+        });
+    }
+
+    match cmd.spawn() {
+        Ok(child) => info!("host watcher started for {pkg} (pid {})", child.id()),
+        Err(e) => warn!("host watcher failed: {e}"),
+    }
 }

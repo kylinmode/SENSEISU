@@ -157,3 +157,29 @@ pub fn verify(pkg: Option<&str>, pid: Option<i32>, lib: &str) -> Result<()> {
 
 #[allow(dead_code)]
 fn unused(_: HashMap<String, String>) {}
+
+
+/// 守护模式：宿主进程出现/重启后自动注入（用于开机自启、管理器卸载后继续可用）
+pub fn watch(pkg: &str, lib: &str, interval_secs: u64) -> Result<()> {
+    println!("watch: {pkg} → {lib}（每 {interval_secs}s 检查）");
+    loop {
+        if let Ok(pid) = pid_of_package(pkg) {
+            let mapped = std::fs::read_to_string(format!("/proc/{pid}/maps"))
+                .map(|t| t.contains("libssu_host"))
+                .unwrap_or(false);
+            if !mapped {
+                match (remote_libdl_base(pid), dlopen_offset()) {
+                    (Some(base), Ok(off)) => {
+                        let addr = base + off;
+                        match kernel_inject(pid, lib, addr) {
+                            Ok(_) => println!("injected into {pkg} (pid {pid})"),
+                            Err(e) => eprintln!("inject failed: {e:#}"),
+                        }
+                    }
+                    _ => eprintln!("resolve dlopen failed for {pkg}"),
+                }
+            }
+        }
+        std::thread::sleep(std::time::Duration::from_secs(interval_secs));
+    }
+}
