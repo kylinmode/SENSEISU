@@ -329,36 +329,25 @@ static jstring find_webview_url(JNIEnv *env, jobject view, int depth)
 {
     if (!view || depth > 24) return NULL;
 
-    jclass cls = (*env)->GetObjectClass(env, view);
-    if (!cls) return NULL;
-
-    /* 类名判断 */
-    jclass cls_cls = (*env)->GetObjectClass(env, cls);
-    jmethodID get_name = (*env)->GetMethodID(env, cls_cls, "getName", "()Ljava/lang/String;");
-    if (get_name) {
-        jstring nm = (jstring)(*env)->CallObjectMethod(env, cls, get_name);
-        if (nm) {
-            const char *c = (*env)->GetStringUTFChars(env, nm, NULL);
-            int is_wv = c && strcmp(c, "android.webkit.WebView") == 0;
-            if (is_wv) {
-                jmethodID get_url = (*env)->GetMethodID(env, cls, "getUrl", "()Ljava/lang/String;");
-                if (get_url) {
-                    jstring url = (jstring)(*env)->CallObjectMethod(env, view, get_url);
-                    (*env)->ReleaseStringUTFChars(env, nm, c);
-                    return url;
-                }
-            }
-            if (c) (*env)->ReleaseStringUTFChars(env, nm, c);
-        }
+    static jclass wv_cls;
+    if (!wv_cls) {
+        wv_cls = find_class(env, "android/webkit/WebView");
+        if (wv_cls) wv_cls = (jclass)(*env)->NewGlobalRef(env, wv_cls);
     }
-    throw_clear(env);
 
-    /* 是 ViewGroup 就往下找 */
+    if (wv_cls && (*env)->IsInstanceOf(env, view, wv_cls)) {
+        jclass cls = (*env)->GetObjectClass(env, view);
+        jmethodID get_url = cls ? (*env)->GetMethodID(env, cls, "getUrl", "()Ljava/lang/String;") : NULL;
+        jstring url = NULL;
+        if (get_url) url = (jstring)(*env)->CallObjectMethod(env, view, get_url);
+        throw_clear(env);
+        if (url) return url;
+    }
+
     jclass vg_cls = find_class(env, "android/view/ViewGroup");
     if (vg_cls && (*env)->IsInstanceOf(env, view, vg_cls)) {
         jmethodID count = (*env)->GetMethodID(env, vg_cls, "getChildCount", "()I");
-        jmethodID child = (*env)->GetMethodID(env, vg_cls, "getChildAt",
-                                              "(I)Landroid/view/View;");
+        jmethodID child = (*env)->GetMethodID(env, vg_cls, "getChildAt", "(I)Landroid/view/View;");
         if (count && child) {
             jint n = (*env)->CallIntMethod(env, view, count);
             for (jint i = 0; i < n && i < 200; i++) {
