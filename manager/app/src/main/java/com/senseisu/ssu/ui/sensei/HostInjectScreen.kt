@@ -151,6 +151,15 @@ private fun listApps(pm: PackageManager): List<AppEntry> =
             .sortedBy { it.label }
     }.getOrDefault(emptyList())
 
+/** 把 APK 里的 asset 写成本地文件（assets 不能直接当路径访问） */
+private fun stageAsset(context: android.content.Context, name: String): java.io.File? = runCatching {
+    val out = java.io.File(context.filesDir, name)
+    context.assets.open(name).use { input ->
+        out.outputStream().use { input.copyTo(it) }
+    }
+    out
+}.getOrNull()
+
 private fun writeHostConf(enabled: Boolean, pkg: String, scene: String, urlKeyword: String): Boolean = runCatching {
     val body = buildString {
         appendLine("# SenseiSU 寄生宿主配置")
@@ -251,10 +260,15 @@ fun HostInjectScreen(navigator: DestinationsNavigator) {
             val msg = withContext(Dispatchers.IO) {
                 writeHostConf(enabled, hostPkg, scene, urlKeyword)
                 // 把 so 放到 /data/ssu
+                val soFile = stageAsset(context, "libssu_host.so")
+                val dexFile = stageAsset(context, "hostui.apk")
+                if (soFile == null || dexFile == null) {
+                    return@withContext "内置文件缺失（libssu_host.so / hostui.apk）"
+                }
                 ShellUtils.fastCmd(
                     "mkdir -p /data/ssu && " +
-                        "cp /data/data/com.senseisu.ssu/assets/libssu_host.so $HOST_LIB && chmod 755 $HOST_LIB && " +
-                        "cp /data/data/com.senseisu.ssu/assets/hostui.apk /data/ssu/hostui.apk && chmod 644 /data/ssu/hostui.apk"
+                        "cp '${soFile.absolutePath}' $HOST_LIB && chmod 755 $HOST_LIB && " +
+                        "cp '${dexFile.absolutePath}' /data/ssu/hostui.apk && chmod 644 /data/ssu/hostui.apk"
                 )
                 if (andInject && hostPkg.isNotBlank()) {
                     val ksud = ksudPathForDiagnostics()
