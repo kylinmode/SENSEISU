@@ -257,18 +257,14 @@ fun HostInjectScreen(navigator: DestinationsNavigator) {
                         "cp /data/data/com.senseisu.ssu/assets/hostui.apk /data/ssu/hostui.apk && chmod 644 /data/ssu/hostui.apk"
                 )
                 if (andInject && hostPkg.isNotBlank()) {
-                    // ① 把 ksud 装到 /data/adb（卸载管理器后仍然可用）
-                    execKsudOutputRaw("${ksudPathForDiagnostics()} install")
-                    // ② 给宿主 App 授权 root（写进 allowlist，重启仍有效）
-                    val grant = execKsudOutputRaw("${ksudPathForDiagnostics()} su grant $hostPkg")
-                    // ③ 立刻注入一次
-                    val injected = execKsudOutputRaw("${ksudPathForDiagnostics()} inject --pkg $hostPkg --lib $HOST_LIB")
-                    // ④ 起守护，浏览器重启/关闭页面后自动补注入
-                    ShellUtils.fastCmd(
-                        "(setsid /data/adb/ksu/bin/ksud inject --watch --pkg $hostPkg --lib $HOST_LIB " +
-                            "> /dev/null 2>&1 &) ; echo started"
-                    )
-                    listOf(grant, injected).filter { it.isNotBlank() }.joinToString("\n")
+                    val ksud = ksudPathForDiagnostics()
+                    // ① ksud 装进 /data/adb（卸载管理器后仍可用）
+                    execKsudOutputRaw("$ksud install")
+                    // ② 给宿主授权 root（写 allowlist，重启有效）
+                    val grant = execKsudOutputRaw("$ksud su grant $hostPkg")
+                    // ③ 用 wrap 属性预加载（安全，不改运行中进程）
+                    val wrap = execKsudOutputRaw("$ksud inject --wrap --pkg $hostPkg --lib $HOST_LIB")
+                    listOf(grant, wrap).filter { it.isNotBlank() }.joinToString("\n")
                 } else ""
             }
             busy = false
@@ -373,6 +369,23 @@ fun HostInjectScreen(navigator: DestinationsNavigator) {
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) { Text(if (busy) "处理中…" else "保存配置") }
+
+            Button(
+                onClick = {
+                    if (hostPkg.isBlank()) return@Button
+                    busy = true
+                    scope.launch {
+                        val r = withContext(Dispatchers.IO) {
+                            execKsudOutputRaw("pkill -f $hostPkg; am force-stop $hostPkg; echo 已结束宿主进程")
+                        }
+                        busy = false
+                        snackbar.showSnackbar(r.ifBlank { "已结束宿主进程，重新打开浏览器即可" })
+                    }
+                },
+                enabled = !busy && hostPkg.isNotBlank(),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("结束宿主进程（让预加载生效）") }
 
             Button(
                 onClick = { save(true) },

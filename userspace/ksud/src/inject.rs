@@ -3,7 +3,7 @@
 //! 优先走内核通道（KSU_IOCTL_INJECT_LIB），不经过 ptrace，因此不受
 //! SELinux ptrace 规则 / yama 限制；失败时回退到 ptrace 与 wrap 属性。
 
-use anyhow::{Context, Result, anyhow, bail};
+use anyhow::{Context, Result, anyhow, bail, ensure};
 use std::collections::HashMap;
 use std::ffi::CString;
 
@@ -182,4 +182,46 @@ pub fn watch(pkg: &str, lib: &str, interval_secs: u64) -> Result<()> {
         }
         std::thread::sleep(std::time::Duration::from_secs(interval_secs));
     }
+}
+
+
+/// 通过 wrap 属性让 zygote 在启动宿主时预加载我们的 so。
+/// 比改寄存器安全得多：不碰运行中的进程，宿主下次启动自然带上。
+pub fn wrap_inject(pkg: &str, lib: &str) -> Result<()> {
+    use prop_rs_android::resetprop::ResetProp;
+    ensure!(std::path::Path::new(lib).exists(), "{lib} 不存在");
+    prop_rs_android::sys_prop::init().context("初始化属性接口失败")?;
+    let mut rp = ResetProp {
+        skip_svc: false,
+        persistent: true,
+        persist_only: false,
+        verbose: false,
+        show_context: false,
+        rebuild: false,
+    };
+    let name = format!("wrap.{pkg}");
+    let value = format!("LD_PRELOAD={lib}");
+    rp.set(&name, &value)
+        .with_context(|| format!("设置 {name} 失败"))?;
+    println!("已设置 {name}={value}");
+    println!("宿主下次启动时生效（先结束宿主进程）");
+    Ok(())
+}
+
+/// 取消 wrap 预加载
+pub fn unwrap_inject(pkg: &str) -> Result<()> {
+    use prop_rs_android::resetprop::ResetProp;
+    prop_rs_android::sys_prop::init().context("初始化属性接口失败")?;
+    let mut rp = ResetProp {
+        skip_svc: false,
+        persistent: true,
+        persist_only: false,
+        verbose: false,
+        show_context: false,
+        rebuild: false,
+    };
+    let name = format!("wrap.{pkg}");
+    rp.delete(&name).ok();
+    println!("已清除 {name}");
+    Ok(())
 }
