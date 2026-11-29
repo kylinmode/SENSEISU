@@ -125,8 +125,9 @@ private val BROWSERS = listOf(
 )
 
 /** 找出这个浏览器实际安装的包名，没有则返回 null */
-private fun resolveInstalled(pm: PackageManager, entry: AppEntry): String? {
+private fun resolveInstalled(pm: PackageManager, entry: AppEntry, installed: Set<String> = emptySet()): String? {
     for (p in entry.pkgs) {
+        if (p in installed) return p
         if (runCatching { pm.getPackageInfo(p, 0) }.isSuccess) return p
     }
     // 兜底：按应用名匹配（有些浏览器改了包名）
@@ -187,6 +188,16 @@ fun HostInjectScreen(navigator: DestinationsNavigator) {
     val snackbar = remember { SnackbarHostState() }
     val pm = context.packageManager
 
+    // root 侧枚举（PackageManager 在部分 ROM 上仍受限）
+    val installedPkgs = remember {
+        runCatching {
+            ShellUtils.fastCmd("pm list packages 2>/dev/null")
+                .lines()
+                .mapNotNull { it.trim().removePrefix("package:").takeIf { p -> p.isNotBlank() } }
+                .toSet()
+        }.getOrDefault(emptySet())
+    }
+
     val otherBrowsers = remember {
         // 名字里带「浏览器 / Browser / Via」但不在清单里的，也列出来供选择
         val known = BROWSERS.flatMap { it.pkgs }.toSet()
@@ -200,12 +211,19 @@ fun HostInjectScreen(navigator: DestinationsNavigator) {
                     AppEntry(listOf(app.packageName), label)
                 }
                 .sortedBy { it.label }
-        }.getOrDefault(emptyList())
+        }.getOrDefault(emptyList()) + installedPkgs
+            .filter { it !in known }
+            .filter { p ->
+                listOf("via", "browser", "quark", "ucmobile", "uc.browser", "mtt", "baidu", "qihoo", "mmbox", "explorer")
+                    .any { p.contains(it, true) }
+            }
+            .sorted()
+            .map { AppEntry(listOf(it), it) }
     }
 
     val browsers = remember {
         BROWSERS.map { b ->
-            val real = resolveInstalled(pm, b)
+            val real = resolveInstalled(pm, b, installedPkgs)
             val label = real?.let {
                 runCatching { pm.getApplicationLabel(pm.getApplicationInfo(it, 0)).toString() }
                     .getOrDefault(b.label)
