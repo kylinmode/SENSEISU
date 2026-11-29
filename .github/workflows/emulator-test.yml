@@ -30,7 +30,10 @@ jobs:
           emulator-options: -no-window -no-audio -no-boot-anim -accel off -gpu swiftshader_indirect
           script: |
             set -x
-            APK=$(ls apk/*.apk | head -1)
+            pwd; ls -la
+            APK=$(find "$GITHUB_WORKSPACE" -maxdepth 3 -name '*.apk' | head -1)
+            echo "APK=$APK"
+            test -f "$APK"
             adb install -r -d "$APK" || adb install -r "$APK"
             adb shell pm list packages | grep senseisu || echo "NOT_INSTALLED"
             adb shell monkey -p com.senseisu.ssu -c android.intent.category.LAUNCHER 1 || true
