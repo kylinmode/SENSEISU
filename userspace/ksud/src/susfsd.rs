@@ -348,10 +348,18 @@ struct SusCmdline {
     err: i32,
 }
 
+// 优先用管理器私有目录（其他应用看不到，只有管理器和 root 能读）
+const SUSFS_CONF_APP: &str = "/data/data/com.senseisu.ssu/files/susfs.conf";
 const SUSFS_CONF_PATH: &str = "/data/ssu/susfs.conf";
 const SUSFS_CONF_LEGACY: &str = "/data/adb/ssu/susfs.conf";
 
-fn conf_path() -> &'static str { SUSFS_CONF_PATH }
+fn conf_path() -> &'static str {
+    if std::path::Path::new(SUSFS_CONF_APP).exists() {
+        SUSFS_CONF_APP
+    } else {
+        SUSFS_CONF_PATH
+    }
+}
 
 /// 读取本地配置文件（key=value 逐行，支持 paths 多行用 | 连接）
 fn read_conf() -> std::collections::BTreeMap<String, String> {

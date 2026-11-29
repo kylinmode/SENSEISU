@@ -27,7 +27,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-const val SUSFS_CONF = "/data/ssu/susfs.conf"
+// 存在管理器私有目录：其他应用看不到（0700 + SELinux），ksud 以 root 读取
+const val SUSFS_CONF_REL = "susfs.conf"
 
 /** 内核里真正启用的能力（来自 ksud susfs features） */
 private fun readFeatures(): Set<String> {
@@ -37,23 +38,22 @@ private fun readFeatures(): Set<String> {
 
 private fun ksudPath(): String = com.senseisu.ssu.ui.util.ksudPathForDiagnostics()
 
-private fun readConfText(): String = runCatching {
-    ShellUtils.fastCmd("mkdir -p /data/ssu; cat $SUSFS_CONF 2>/dev/null")
-}.getOrDefault("")
+private fun confFile(ctx: android.content.Context) = java.io.File(ctx.filesDir, SUSFS_CONF_REL)
+
+private fun readConfText(ctx: android.content.Context): String =
+    runCatching { if (confFile(ctx).exists()) confFile(ctx).readText() else "" }.getOrDefault("")
 
 private fun getKey(text: String, key: String): String =
     text.lines().firstOrNull { it.startsWith("$key=") }?.substringAfter("=")?.trim().orEmpty()
 
 /** 只改一个键：读不到现有配置就拒绝写，避免把文件洗成空 */
-private fun setKey(key: String, value: String): Boolean {
-    val text = readConfText()
+private fun setKey(ctx: android.content.Context, key: String, value: String): Boolean {
+    val text = readConfText(ctx)
     if (text.isBlank()) return false
     val lines = text.lines().filter { it.isNotBlank() && !it.startsWith("$key=") }.toMutableList()
     lines.add("$key=$value")
-    val body = lines.joinToString("\n") + "\n"
-    val b64 = android.util.Base64.encodeToString(body.toByteArray(), android.util.Base64.NO_WRAP)
     return runCatching {
-        ShellUtils.fastCmd("mkdir -p /data/ssu && echo $b64 | base64 -d > $SUSFS_CONF && chmod 600 $SUSFS_CONF")
+        confFile(ctx).writeText(lines.joinToString("\n") + "\n")
         true
     }.getOrDefault(false)
 }
@@ -73,6 +73,7 @@ private fun log(msg: String) {
 @Destination<RootGraph>
 @Composable
 fun SusfsPanelScreen(navigator: DestinationsNavigator) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
 
@@ -98,13 +99,12 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
         val bad = listOf("/data/ssu", "/data/ssu/", "/data/ssu/susfs.conf")
         if (paths.any { it in bad }) {
             val clean = paths.filter { it !in bad }
-            val text = readConfText()
+            val text = readConfText(ctx)
             if (text.isNotBlank()) {
                 val lines = text.lines().filter { it.isNotBlank() && !it.startsWith("paths=") }.toMutableList()
                 lines.add("paths=" + clean.joinToString("|"))
                 val body = lines.joinToString("\n") + "\n"
-                val b64 = android.util.Base64.encodeToString(body.toByteArray(), android.util.Base64.NO_WRAP)
-                ShellUtils.fastCmd("echo $b64 | base64 -d > $SUSFS_CONF && chmod 600 $SUSFS_CONF")
+                runCatching { confFile(ctx).writeText(body) }
                 paths = clean
                 execKsudOutputRaw("${ksudPathForDiagnostics()} susfs apply")
             }
@@ -114,7 +114,7 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
     fun reload() {
         scope.launch {
             val data = withContext(Dispatchers.IO) {
-                val text = readConfText()
+                val text = readConfText(ctx)
                 withContext(Dispatchers.Main) {
                     confText = text
                     confExists = text.isNotBlank()
@@ -226,7 +226,7 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("本地配置", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                     Text(
-                        if (confExists) SUSFS_CONF else "未找到 $SUSFS_CONF",
+                        if (confExists) "应用私有目录/susfs.conf" else "未找到 susfs.conf",
                         fontSize = 11.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -289,7 +289,7 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
                                 Text(p, fontSize = 12.sp, modifier = Modifier.weight(1f))
                                 IconButton(onClick = {
                                     paths = paths - p
-                                    setKey("paths", paths.joinToString("|"))
+                                    setKey(ctx, "paths", paths.joinToString("|"))
                                     exec("已从配置移除 $p", "susfs apply")
                                 }) {
                                     Icon(Icons.Filled.Close, contentDescription = "移除", modifier = Modifier.size(16.dp))
@@ -326,8 +326,8 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
                             Button(onClick = {
                                 editing = false
                                 unameVersion = unameVersion.ifBlank { "#1 SMP PREEMPT" }
-                                setKey("uname_release", unameRelease)
-                                setKey("uname_version", unameVersion)
+                                setKey(ctx, "uname_release", unameRelease)
+                                setKey(ctx, "uname_version", unameVersion)
                                 exec("uname 已更新", "susfs apply")
                             }, shape = RoundedCornerShape(12.dp)) { Text("保存并应用") }
                             OutlinedButton(onClick = { editing = false }, shape = RoundedCornerShape(12.dp)) { Text("取消") }
@@ -339,8 +339,8 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
                                 val real = runCatching { ShellUtils.fastCmd("uname -r") }.getOrDefault("").trim()
                                 unameRelease = real.ifBlank { "6.6.89-android15" }
                                 unameVersion = "#1 SMP PREEMPT"
-                                setKey("uname_release", unameRelease)
-                                setKey("uname_version", unameVersion)
+                                setKey(ctx, "uname_release", unameRelease)
+                                setKey(ctx, "uname_version", unameVersion)
                                 exec("uname 已更新", "susfs apply")
                             }, shape = RoundedCornerShape(12.dp)) { Text("用当前版本号") }
                         }
@@ -360,7 +360,7 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
                         enabled = hasAvcFeature && !busy && !readFailed,
                     ) { on ->
                         avcSpoof = on
-                        setKey("avc_log_spoof", on.toString())
+                        setKey(ctx, "avc_log_spoof", on.toString())
                         exec("已保存（内核不支持该项）", "susfs apply")
                     }
 
@@ -371,7 +371,7 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
                         enabled = features.contains("CONFIG_KSU_SUSFS_ENABLE_LOG") && !busy && !readFailed,
                     ) { on ->
                         logEnabled = on
-                        setKey("log_enabled", on.toString())
+                        setKey(ctx, "log_enabled", on.toString())
                         exec("内核日志已${if (on) "开启" else "关闭"}", "susfs apply")
                     }
 
@@ -382,7 +382,7 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
                         enabled = features.contains("CONFIG_KSU_SUSFS_SUS_MOUNT") && !busy && !readFailed,
                     ) { on ->
                         hideMnts = on
-                        setKey("hide_sus_mnts", on.toString())
+                        setKey(ctx, "hide_sus_mnts", on.toString())
                         exec("挂载隐藏已${if (on) "开启" else "关闭"}", "susfs apply")
                     }
                 }
@@ -456,7 +456,7 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
                             val real = runCatching { ShellUtils.fastCmd("uname -r") }.getOrDefault("").trim()
                             if (real.isNotBlank()) unameRelease = real
                             if (unameVersion.isBlank()) unameVersion = "#1 SMP PREEMPT"
-                            setKey("paths", paths.joinToString("|"))
+                            setKey(ctx, "paths", paths.joinToString("|"))
                             busy = true
                             scope.launch {
                                 withContext(Dispatchers.IO) {
@@ -504,7 +504,7 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
                             val cmds = listOf(
                                 "id", "uname -r",
                                 "$k susfs version", "$k susfs variant", "$k susfs features",
-                                "$k susfs config", "cat $SUSFS_CONF",
+                                "$k susfs config", "cat /data/data/com.senseisu.ssu/files/susfs.conf 2>/dev/null",
                                 "cat /data/ssu/susfs.log 2>/dev/null | tail -30",
                                 "lsmod | grep -i susfs", "ls -l /data/adb/modules/ | head -20",
                             )
@@ -530,7 +530,7 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
             ) { Text("导出诊断文件") }
 
             Text(
-                "配置文件：$SUSFS_CONF\n开机时由 ksud 自动下发。",
+                "配置：应用私有目录 /susfs.conf\n开机时由 ksud 读取并下发。",
                 fontSize = 11.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -557,7 +557,7 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
                     if (p.startsWith("/")) {
                         showAdd = false
                         paths = (paths + p).distinct()
-                        setKey("paths", paths.joinToString("|"))
+                        setKey(ctx, "paths", paths.joinToString("|"))
                         exec("已隐藏 $p", "susfs apply")
                     }
                 }) { Text("添加") }
