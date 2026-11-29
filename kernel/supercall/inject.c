@@ -57,7 +57,7 @@ static int ksu_check_target(struct task_struct *task)
 	return 0;
 }
 
-static int do_read_proc_mem(void __user *arg)
+int ksu_read_proc_mem(void __user *arg)
 {
 	struct ksu_proc_mem_cmd cmd;
 	struct task_struct *task;
@@ -102,7 +102,7 @@ static int do_read_proc_mem(void __user *arg)
 	return 0;
 }
 
-static int do_write_proc_mem(void __user *arg)
+int ksu_write_proc_mem(void __user *arg)
 {
 	struct ksu_proc_mem_cmd cmd;
 	struct task_struct *task;
@@ -265,8 +265,7 @@ int do_inject_lib(void __user *arg)
 	return 0;
 }
 
-/* 供 dispatch 引用 */
-int do_inject_lib_entry(void __user *arg)
+int ksu_inject_lib(void __user *arg)
 {
 	return do_inject_lib(arg);
 }

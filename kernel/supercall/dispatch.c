@@ -39,9 +39,9 @@ static int do_grant_root(void __user *arg)
     return ret;
 }
 
-extern int do_read_proc_mem(void __user *arg);
-extern int do_write_proc_mem(void __user *arg);
-extern int do_inject_lib_entry(void __user *arg);
+extern int ksu_read_proc_mem(void __user *arg);
+extern int ksu_write_proc_mem(void __user *arg);
+extern int ksu_inject_lib(void __user *arg);
 
 static int do_get_info(void __user *arg)
 {
@@ -953,21 +953,21 @@ static const struct ksu_ioctl_cmd_map ksu_ioctl_handlers[] = {
     {
         .cmd = KSU_IOCTL_READ_PROC_MEM,
         .name = "READ_PROC_MEM",
-        .handler = do_read_proc_mem,
+        .handler = ksu_read_proc_mem,
         .perm_check = only_root,
         .allow_su_session = true
     },
     {
         .cmd = KSU_IOCTL_WRITE_PROC_MEM,
         .name = "WRITE_PROC_MEM",
-        .handler = do_write_proc_mem,
+        .handler = ksu_write_proc_mem,
         .perm_check = only_root,
         .allow_su_session = true
     },
     {
         .cmd = KSU_IOCTL_INJECT_LIB,
         .name = "INJECT_LIB",
-        .handler = do_inject_lib_entry,
+        .handler = ksu_inject_lib,
         .perm_check = only_root,
         .allow_su_session = true
     },
