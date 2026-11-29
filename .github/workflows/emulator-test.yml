@@ -4,13 +4,13 @@ on:
   workflow_dispatch:
 
 jobs:
-  emulator:
+  ui-smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
-      - name: Boot emulator (software CPU emulation)
+      - name: Boot emulator and run UI smoke
         uses: reactivecircus/android-emulator-runner@v2
         env:
           ANDROID_I_WANT_MY_TCG: yes
@@ -23,10 +23,37 @@ jobs:
           script: |
             set -x
             curl -fL -o /tmp/ssu.apk https://github.com/${{ github.repository }}/releases/download/v1.0.1/SenseiSU_V1.0.1_10001-release.apk
-            ls -lh /tmp/ssu.apk
             adb install -r -d /tmp/ssu.apk
-            adb shell pm list packages | grep senseisu || echo "NOT_INSTALLED"
-            adb shell monkey -p com.senseisu.ssu -c android.intent.category.LAUNCHER 1 || true
-            sleep 12
-            adb shell pidof com.senseisu.ssu && echo "APP_RUNNING" || echo "APP_NOT_RUNNING"
-            adb logcat -d -s AndroidRuntime:E | tail -30 || true
+            bash scripts/emulator-ui-test.sh || true
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-screenshots
+          path: /tmp/ui/
+          if-no-files-found: warn
+
+  cli-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build ksud for x86_64
+        run: |
+          SDK="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_SDK_ROOT=$SDK" >> $GITHUB_ENV
+          SDKM=$(ls "$SDK"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | head -1)
+          yes | "$SDKM" --licenses >/dev/null 2>&1 || true
+          "$SDKM" --install "ndk;29.0.14206865" "platform-tools" >/dev/null 2>&1 || true
+          NDK="$SDK/ndk/29.0.14206865"
+          BIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          export PATH="$BIN:$PATH"
+          export CC_x86_64_linux_android="$BIN/x86_64-linux-android26-clang"
+          export AR_x86_64_linux_android="$BIN/llvm-ar"
+          export CARGO_TARGET_X86_64_LINUX_ANDROID_LINKER="$BIN/x86_64-linux-android26-clang"
+          rustup target add x86_64-linux-android
+          cd userspace/ksud && cargo build --release --target x86_64-linux-android --bin ksud
+          ./target/x86_64-linux-android/release/ksud --version
+          ./target/x86_64-linux-android/release/ksud susfs --help
+          ./target/x86_64-linux-android/release/ksud inject --help
+          ./target/x86_64-linux-android/release/ksud su --help

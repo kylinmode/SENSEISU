@@ -37,18 +37,90 @@ private data class AppEntry(val pkgs: List<String>, val label: String) {
 
 /** 只支持 WebView 内核的浏览器（Chrome / Firefox 读不到 URL） */
 private val BROWSERS = listOf(
-    // Via 有多个包名：国内版 / Google Play 版 / 旧版
-    AppEntry(listOf("mark.via.gp", "mark.via", "mark.via.multi"), "Via"),
-    AppEntry(listOf("com.UCMobile", "com.uc.browser"), "UC 浏览器"),
-    AppEntry(listOf("com.quark.browser", "com.quark.browser.lite"), "夸克"),
-    AppEntry(listOf("com.tencent.mtt", "com.tencent.mtt.intl"), "QQ 浏览器"),
-    AppEntry(listOf("com.baidu.searchbox", "com.baidu.browser"), "百度"),
-    AppEntry(listOf("com.qihoo.browser", "com.qihoo.contents"), "360 浏览器"),
-    AppEntry(listOf("com.mmbox.xbrowser"), "X 浏览器"),
-    AppEntry(listOf("com.heytap.browser", "com.coloros.browser", "com.oppo.browser"), "OPPO 浏览器"),
-    AppEntry(listOf("com.android.browser", "com.android.chrome.fallback"), "系统浏览器"),
-    AppEntry(listOf("com.huawei.browser"), "华为浏览器"),
-    AppEntry(listOf("com.miui.browser", "com.android.browser.miui"), "小米浏览器"),
+    AppEntry(
+        listOf(
+            "mark.via.gp", "mark.via", "mark.via.multi",
+            "mark.via.lite", "mark.via.beta",
+        ), "Via"
+    ),
+    AppEntry(
+        listOf(
+            "com.UCMobile", "com.uc.browser", "com.UCMobile.intl",
+            "com.ucmobile", "com.uc.browser.hd", "com.uc.browser.en",
+        ), "UC 浏览器"
+    ),
+    AppEntry(
+        listOf(
+            "com.quark.browser", "com.quark.browser.lite",
+            "com.quark.browser.pad", "com.quark.browser.car",
+        ), "夸克"
+    ),
+    AppEntry(
+        listOf(
+            "com.tencent.mtt", "com.tencent.mtt.intl",
+            "com.tencent.mtt.qb", "com.tencent.mtt.hd",
+        ), "QQ 浏览器"
+    ),
+    AppEntry(
+        listOf(
+            "com.baidu.searchbox", "com.baidu.searchbox.lite",
+            "com.baidu.searchbox.pad", "com.baidu.browser",
+        ), "百度"
+    ),
+    AppEntry(
+        listOf(
+            "com.qihoo.browser", "com.qihoo.contents",
+            "com.qihoo.browser.lite", "com.qihoo.browser.pad",
+        ), "360 浏览器"
+    ),
+    AppEntry(
+        listOf(
+            "com.mmbox.xbrowser", "com.mmbox.xbrowser.pro",
+            "com.mmbox.xbrowser.play",
+        ), "X 浏览器"
+    ),
+    AppEntry(
+        listOf(
+            "com.heytap.browser", "com.coloros.browser",
+            "com.oppo.browser", "com.android.browser",
+        ), "OPPO / 一加浏览器"
+    ),
+    AppEntry(
+        listOf(
+            "com.vivo.browser", "com.bbk.browser", "com.vivo.browser.lite",
+        ), "vivo 浏览器"
+    ),
+    AppEntry(
+        listOf(
+            "com.huawei.browser", "com.hihonor.browser",
+        ), "华为 / 荣耀浏览器"
+    ),
+    AppEntry(
+        listOf(
+            "com.miui.browser", "com.android.browser.miui",
+            "com.mi.globalbrowser",
+        ), "小米浏览器"
+    ),
+    AppEntry(
+        listOf(
+            "com.browser2345", "com.browser2345.lite",
+        ), "2345 浏览器"
+    ),
+    AppEntry(
+        listOf(
+            "com.sogou.explorer", "com.sogou.browser",
+        ), "搜狗浏览器"
+    ),
+    AppEntry(
+        listOf(
+            "com.mx.browser", "com.mx.browser.intl",
+        ), "傲游浏览器"
+    ),
+    AppEntry(
+        listOf(
+            "org.mozilla.fennec_fdroid", "com.lemurbrowser",
+        ), "其他 WebView 浏览器"
+    ),
 )
 
 /** 找出这个浏览器实际安装的包名，没有则返回 null */
