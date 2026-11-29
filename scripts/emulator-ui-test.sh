@@ -47,7 +47,7 @@ tap_text() {
   fi
   # shellcheck disable=SC2086
   adb shell input tap $xy
-  sleep 1.2
+  sleep 3
   echo "  ✓ 点击「$1」"
   return 0
 }
@@ -71,14 +71,31 @@ print("  界面文本: " + " | ".join(seen[:40]))
 PY
 }
 
+dismiss_anr() {
+  for _ in 1 2 3; do
+    dump
+    if grep -q "isn't responding" "$OUT/ui.xml" 2>/dev/null; then
+      echo "  ⚠ 系统 ANR 弹窗，点 Wait"
+      tap_text "Wait" || true
+      sleep 6
+    else
+      break
+    fi
+  done
+}
+
 echo "=== 启动应用 ==="
 adb shell monkey -p com.senseisu.ssu -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
-sleep 8
+sleep 25
+dismiss_anr
+sleep 10
 shot 01-home
 texts
 
 echo "=== 进入设置 ==="
+dismiss_anr
 tap_text "设置" || true
+dismiss_anr
 shot 02-settings
 texts
 
