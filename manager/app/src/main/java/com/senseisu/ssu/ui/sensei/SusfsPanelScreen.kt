@@ -21,13 +21,13 @@ import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootGraph
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import com.senseisu.ssu.ui.util.execKsudOutputRaw
+import com.senseisu.ssu.ui.util.ksudPathForDiagnostics
 import com.topjohnwu.superuser.ShellUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 const val SUSFS_CONF = "/data/ssu/susfs.conf"
-const val SUSFS_CONF_LEGACY = "/data/adb/ssu/susfs.conf"
 
 /** 内核里真正启用的能力（来自 ksud susfs features） */
 private fun readFeatures(): Set<String> {
@@ -38,14 +38,7 @@ private fun readFeatures(): Set<String> {
 private fun ksudPath(): String = com.senseisu.ssu.ui.util.ksudPathForDiagnostics()
 
 private fun readConfText(): String = runCatching {
-    ShellUtils.fastCmd(
-        "mkdir -p /data/ssu; " +
-            "if [ ! -s $SUSFS_CONF ]; then " +
-            "  if [ -s /sdcard/senseisu/ssu3/susfs.conf ]; then cp /sdcard/senseisu/ssu3/susfs.conf $SUSFS_CONF; " +
-            "  elif [ -s $SUSFS_CONF_LEGACY ]; then cp $SUSFS_CONF_LEGACY $SUSFS_CONF; fi; " +
-            "fi; " +
-            "cat $SUSFS_CONF 2>/dev/null"
-    )
+    ShellUtils.fastCmd("mkdir -p /data/ssu; cat $SUSFS_CONF 2>/dev/null")
 }.getOrDefault("")
 
 private fun getKey(text: String, key: String): String =
@@ -100,6 +93,24 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
     var readFailed by remember { mutableStateOf(false) }
     var hiddenModules by remember { mutableStateOf<List<String>>(emptyList()) }
 
+    fun selfProtect() {
+        // 不能隐藏自己的配置目录，否则下次读不到配置（表现为"重置"）
+        val bad = listOf("/data/ssu", "/data/ssu/", "/data/ssu/susfs.conf")
+        if (paths.any { it in bad }) {
+            val clean = paths.filter { it !in bad }
+            val text = readConfText()
+            if (text.isNotBlank()) {
+                val lines = text.lines().filter { it.isNotBlank() && !it.startsWith("paths=") }.toMutableList()
+                lines.add("paths=" + clean.joinToString("|"))
+                val body = lines.joinToString("\n") + "\n"
+                val b64 = android.util.Base64.encodeToString(body.toByteArray(), android.util.Base64.NO_WRAP)
+                ShellUtils.fastCmd("echo $b64 | base64 -d > $SUSFS_CONF && chmod 600 $SUSFS_CONF")
+                paths = clean
+                execKsudOutputRaw("${ksudPathForDiagnostics()} susfs apply")
+            }
+        }
+    }
+
     fun reload() {
         scope.launch {
             val data = withContext(Dispatchers.IO) {
@@ -137,6 +148,7 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
                 avcSpoof = data[7] == "true"
                 logEnabled = data[8] == "true"
                 hideMnts = data[9] == "true"
+            selfProtect()
             hiddenModules = data[10].split("|").filter { it.isNotBlank() }
             }
         }
@@ -146,7 +158,7 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
 
     fun exec(label: String, cmd: String, optimistic: (() -> Unit)? = null) {
         if (modelEmpty && cmd.startsWith("susfs apply")) {
-            scope.launch { snackbar.showSnackbar("配置还没加载，先点「从 /sdcard 导入」") }
+            scope.launch { snackbar.showSnackbar("配置读不到（/data/ssu/susfs.conf 为空或被隐藏）") }
             return
         }
         busy = true
@@ -234,26 +246,6 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
                         )
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(
-                            onClick = {
-                                busy = true
-                                scope.launch {
-                                    val r = withContext(Dispatchers.IO) {
-                                        ShellUtils.fastCmd(
-                                            "mkdir -p /data/ssu && " +
-                                                "if [ -f /sdcard/senseisu/ssu3/susfs.conf ]; then " +
-                                                "cp /sdcard/senseisu/ssu3/susfs.conf $SUSFS_CONF && echo imported; " +
-                                                "else echo missing; fi"
-                                        )
-                                    }
-                                    busy = false
-                                    reload()
-                                    snackbar.showSnackbar(if (r.contains("imported")) "已导入本地配置" else "没找到 /sdcard/senseisu/ssu3/susfs.conf")
-                                }
-                            },
-                            shape = RoundedCornerShape(12.dp),
-                        ) { Text("从 /sdcard 导入") }
-
                         OutlinedButton(
                             onClick = {
                                 busy = true
