@@ -22,11 +22,9 @@ jobs:
           emulator-options: -no-window -no-audio -no-boot-anim -accel off -gpu swiftshader_indirect
           script: |
             set -x
-            APK=/tmp/ssu.apk
-            curl -fL -o "$APK" \
-              "https://github.com/${{ github.repository }}/releases/download/v1.0.1/SenseiSU_V1.0.1_10001-release.apk"
-            ls -lh "$APK"
-            adb install -r -d "$APK" || adb install -r "$APK"
+            curl -fL -o /tmp/ssu.apk https://github.com/${{ github.repository }}/releases/download/v1.0.1/SenseiSU_V1.0.1_10001-release.apk
+            ls -lh /tmp/ssu.apk
+            adb install -r -d /tmp/ssu.apk
             adb shell pm list packages | grep senseisu || echo "NOT_INSTALLED"
             adb shell monkey -p com.senseisu.ssu -c android.intent.category.LAUNCHER 1 || true
             sleep 12
