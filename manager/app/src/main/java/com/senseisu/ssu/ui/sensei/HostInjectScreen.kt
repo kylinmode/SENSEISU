@@ -11,6 +11,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -185,6 +186,22 @@ fun HostInjectScreen(navigator: DestinationsNavigator) {
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     val pm = context.packageManager
+
+    val otherBrowsers = remember {
+        // 名字里带「浏览器 / Browser / Via」但不在清单里的，也列出来供选择
+        val known = BROWSERS.flatMap { it.pkgs }.toSet()
+        runCatching {
+            pm.getInstalledApplications(PackageManager.GET_META_DATA)
+                .mapNotNull { app ->
+                    val label = runCatching { pm.getApplicationLabel(app).toString() }.getOrDefault("")
+                    val looksBrowser = label.contains("浏览器") || label.contains("Browser", true) ||
+                        label.contains("Via", true) || label.contains("explorer", true)
+                    if (!looksBrowser || app.packageName in known) return@mapNotNull null
+                    AppEntry(listOf(app.packageName), label)
+                }
+                .sortedBy { it.label }
+        }.getOrDefault(emptyList())
+    }
 
     val browsers = remember {
         BROWSERS.map { b ->
@@ -361,6 +378,35 @@ fun HostInjectScreen(navigator: DestinationsNavigator) {
             title = { Text("选择浏览器宿主") },
             text = {
                 LazyColumn(Modifier.heightIn(max = 420.dp)) {
+                    if (otherBrowsers.isNotEmpty()) {
+                        item {
+                            Text(
+                                "已安装的其他浏览器",
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
+                            )
+                        }
+                        items(otherBrowsers) { e ->
+                            Row(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        hostPkg = e.pkgs.first()
+                                        showPicker = false
+                                    }
+                                    .padding(vertical = 8.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(e.label, fontSize = 13.sp)
+                                    Text(e.pkgs.first(), fontSize = 10.sp,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                        }
+                        item { HorizontalDivider() }
+                    }
                     items(browsers) { (entry, realPkg, label) ->
                         Row(
                             Modifier
