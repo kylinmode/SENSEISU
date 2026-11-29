@@ -119,6 +119,7 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
     var confExists by remember { mutableStateOf(true) }
     var readFailed by remember { mutableStateOf(false) }
     var hiddenModules by remember { mutableStateOf<List<String>>(emptyList()) }
+    var hideModulesUnsupported by remember { mutableStateOf(false) }
 
     fun selfProtect() {
         // 不能隐藏自己的配置目录，否则下次读不到配置（表现为"重置"）
@@ -440,7 +441,7 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
                                 }
                             },
                             shape = RoundedCornerShape(12.dp),
-                            enabled = !busy,
+                            enabled = !busy && !hideModulesUnsupported,
                         ) { Text("隐藏 kernelsu / susfs") }
                         OutlinedButton(
                             onClick = {
