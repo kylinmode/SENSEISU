@@ -282,6 +282,18 @@ static void attach_view(JNIEnv *env, jobject activity)
     jclass decor_cls = (*env)->GetObjectClass(env, decor);
     jmethodID add = (*env)->GetMethodID(env, decor_cls, "addView", "(Landroid/view/View;)V");
     if (!add) { throw_clear(env); return; }
+    /* 全屏覆盖：LayoutParams(MATCH_PARENT, MATCH_PARENT) */
+    jclass lp_cls = find_class(env, "android/widget/FrameLayout$LayoutParams");
+    jmethodID lp_ctor = lp_cls ? (*env)->GetMethodID(env, lp_cls, "<init>", "(II)V") : NULL;
+    jmethodID set_lp = (*env)->GetMethodID(env, decor_cls, "setLayoutParams",
+                                           "(Landroid/view/ViewGroup$LayoutParams;)V");
+    if (lp_ctor && set_lp) {
+        /* -1 == MATCH_PARENT */
+        jobject lp = (*env)->NewObject(env, lp_cls, lp_ctor, -1, -1);
+        if (lp) (*env)->CallVoidMethod(env, tv, set_lp, lp);
+    }
+    throw_clear(env);
+
     (*env)->CallVoidMethod(env, decor, add, tv);
     if ((*env)->ExceptionCheck(env)) {
         (*env)->ExceptionClear(env);

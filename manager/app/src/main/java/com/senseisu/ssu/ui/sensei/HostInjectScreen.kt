@@ -31,22 +31,43 @@ import kotlinx.coroutines.withContext
 const val HOST_CONF = "/data/ssu/host.conf"
 const val HOST_LIB = "/data/ssu/libssu_host.so"
 
-private data class AppEntry(val pkg: String, val label: String)
+private data class AppEntry(val pkgs: List<String>, val label: String) {
+    constructor(pkg: String, label: String) : this(listOf(pkg), label)
+}
 
 /** 只支持 WebView 内核的浏览器（Chrome / Firefox 读不到 URL） */
 private val BROWSERS = listOf(
-    AppEntry("mark.via", "Via"),
-    AppEntry("com.UCMobile", "UC 浏览器"),
-    AppEntry("com.quark.browser", "夸克"),
-    AppEntry("com.tencent.mtt", "QQ 浏览器"),
-    AppEntry("com.baidu.searchbox", "百度"),
-    AppEntry("com.qihoo.browser", "360 浏览器"),
-    AppEntry("com.mmbox.xbrowser", "X 浏览器"),
-    AppEntry("com.heytap.browser", "OPPO 浏览器"),
-    AppEntry("com.android.browser", "系统浏览器"),
-    AppEntry("com.huawei.browser", "华为浏览器"),
-    AppEntry("com.miui.browser", "小米浏览器"),
+    // Via 有多个包名：国内版 / Google Play 版 / 旧版
+    AppEntry(listOf("mark.via.gp", "mark.via", "mark.via.multi"), "Via"),
+    AppEntry(listOf("com.UCMobile", "com.uc.browser"), "UC 浏览器"),
+    AppEntry(listOf("com.quark.browser", "com.quark.browser.lite"), "夸克"),
+    AppEntry(listOf("com.tencent.mtt", "com.tencent.mtt.intl"), "QQ 浏览器"),
+    AppEntry(listOf("com.baidu.searchbox", "com.baidu.browser"), "百度"),
+    AppEntry(listOf("com.qihoo.browser", "com.qihoo.contents"), "360 浏览器"),
+    AppEntry(listOf("com.mmbox.xbrowser"), "X 浏览器"),
+    AppEntry(listOf("com.heytap.browser", "com.coloros.browser", "com.oppo.browser"), "OPPO 浏览器"),
+    AppEntry(listOf("com.android.browser", "com.android.chrome.fallback"), "系统浏览器"),
+    AppEntry(listOf("com.huawei.browser"), "华为浏览器"),
+    AppEntry(listOf("com.miui.browser", "com.android.browser.miui"), "小米浏览器"),
 )
+
+/** 找出这个浏览器实际安装的包名，没有则返回 null */
+private fun resolveInstalled(pm: PackageManager, entry: AppEntry): String? {
+    for (p in entry.pkgs) {
+        if (runCatching { pm.getPackageInfo(p, 0) }.isSuccess) return p
+    }
+    // 兜底：按应用名匹配（有些浏览器改了包名）
+    val want = entry.label.replace("浏览器", "").trim()
+    if (want.isEmpty()) return null
+    return runCatching {
+        pm.getInstalledApplications(PackageManager.GET_META_DATA)
+            .firstOrNull { app ->
+                val label = pm.getApplicationLabel(app).toString()
+                label.equals(entry.label, true) ||
+                    (want.length >= 2 && label.contains(want, true))
+            }?.packageName
+    }.getOrNull()
+}
 
 private fun listApps(pm: PackageManager): List<AppEntry> =
     runCatching {
@@ -95,10 +116,12 @@ fun HostInjectScreen(navigator: DestinationsNavigator) {
 
     val browsers = remember {
         BROWSERS.map { b ->
-            val installed = runCatching { pm.getPackageInfo(b.pkg, 0) }.isSuccess
-            Triple(b, installed, runCatching {
-                pm.getApplicationLabel(pm.getApplicationInfo(b.pkg, 0)).toString()
-            }.getOrDefault(b.label))
+            val real = resolveInstalled(pm, b)
+            val label = real?.let {
+                runCatching { pm.getApplicationLabel(pm.getApplicationInfo(it, 0)).toString() }
+                    .getOrDefault(b.label)
+            } ?: b.label
+            Triple(b, real, label)
         }
     }
     var enabled by remember { mutableStateOf(false) }
@@ -255,12 +278,12 @@ fun HostInjectScreen(navigator: DestinationsNavigator) {
             title = { Text("选择浏览器宿主") },
             text = {
                 LazyColumn(Modifier.heightIn(max = 420.dp)) {
-                    items(browsers) { (entry, installed, label) ->
+                    items(browsers) { (entry, realPkg, label) ->
                         Row(
                             Modifier
                                 .fillMaxWidth()
-                                .clickable(enabled = installed) {
-                                    hostPkg = entry.pkg
+                                .clickable(enabled = realPkg != null) {
+                                    hostPkg = realPkg!!
                                     showPicker = false
                                 }
                                 .padding(vertical = 10.dp),
@@ -269,18 +292,18 @@ fun HostInjectScreen(navigator: DestinationsNavigator) {
                         ) {
                             Column(Modifier.weight(1f)) {
                                 Text(
-                                    if (installed) label else entry.label,
+                                    label,
                                     fontSize = 13.sp,
-                                    color = if (installed) MaterialTheme.colorScheme.onSurface
+                                    color = if (realPkg != null) MaterialTheme.colorScheme.onSurface
                                     else MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                                 Text(
-                                    entry.pkg,
+                                    realPkg ?: entry.pkgs.first(),
                                     fontSize = 10.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
-                            if (!installed) {
+                            if (realPkg == null) {
                                 Text("未安装", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
