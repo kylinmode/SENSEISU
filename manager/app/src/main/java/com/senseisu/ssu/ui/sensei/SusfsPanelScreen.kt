@@ -51,32 +51,21 @@ private fun readConfText(): String = runCatching {
 private fun getKey(text: String, key: String): String =
     text.lines().firstOrNull { it.startsWith("$key=") }?.substringAfter("=")?.trim().orEmpty()
 
-/** 按界面状态整份写入（不依赖读文件，避免读失败导致清空） */
-private fun writeModel(
-    paths: List<String>,
-    unameRelease: String,
-    unameVersion: String,
-    cmdline: String,
-    avc: Boolean,
-    log: Boolean,
-    hideMnts: Boolean,
-): Boolean {
-    val body = buildString {
-        appendLine("# SenseiSU SUSFS 配置（管理器编辑，ksud susfs apply 生效）")
-        appendLine("paths=" + paths.joinToString("|"))
-        appendLine("uname_release=" + unameRelease)
-        appendLine("uname_version=" + unameVersion)
-        appendLine("cmdline=" + cmdline)
-        appendLine("avc_log_spoof=" + avc)
-        appendLine("log_enabled=" + log)
-        appendLine("hide_sus_mnts=" + hideMnts)
-    }
+/** 只改一个键：读不到现有配置就拒绝写，避免把文件洗成空 */
+private fun setKey(key: String, value: String): Boolean {
+    val text = readConfText()
+    if (text.isBlank()) return false
+    val lines = text.lines().filter { it.isNotBlank() && !it.startsWith("$key=") }.toMutableList()
+    lines.add("$key=$value")
+    val body = lines.joinToString("\n") + "\n"
     val b64 = android.util.Base64.encodeToString(body.toByteArray(), android.util.Base64.NO_WRAP)
     return runCatching {
         ShellUtils.fastCmd("mkdir -p /data/ssu && echo $b64 | base64 -d > $SUSFS_CONF && chmod 600 $SUSFS_CONF")
         true
     }.getOrDefault(false)
 }
+
+/** 按界面状态整份写入（不依赖读文件，避免读失败导致清空） */
 
 private fun log(msg: String) {
     val b64 = android.util.Base64.encodeToString(
@@ -308,7 +297,7 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
                                 Text(p, fontSize = 12.sp, modifier = Modifier.weight(1f))
                                 IconButton(onClick = {
                                     paths = paths - p
-                                    writeModel(paths, unameRelease, unameVersion, cmdline, avcSpoof, logEnabled, hideMnts)
+                                    setKey("paths", paths.joinToString("|"))
                                     exec("已从配置移除 $p", "susfs apply")
                                 }) {
                                     Icon(Icons.Filled.Close, contentDescription = "移除", modifier = Modifier.size(16.dp))
@@ -345,7 +334,8 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
                             Button(onClick = {
                                 editing = false
                                 unameVersion = unameVersion.ifBlank { "#1 SMP PREEMPT" }
-                                writeModel(paths, unameRelease, unameVersion, cmdline, avcSpoof, logEnabled, hideMnts)
+                                setKey("uname_release", unameRelease)
+                                setKey("uname_version", unameVersion)
                                 exec("uname 已更新", "susfs apply")
                             }, shape = RoundedCornerShape(12.dp)) { Text("保存并应用") }
                             OutlinedButton(onClick = { editing = false }, shape = RoundedCornerShape(12.dp)) { Text("取消") }
@@ -357,7 +347,8 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
                                 val real = runCatching { ShellUtils.fastCmd("uname -r") }.getOrDefault("").trim()
                                 unameRelease = real.ifBlank { "6.6.89-android15" }
                                 unameVersion = "#1 SMP PREEMPT"
-                                writeModel(paths, unameRelease, unameVersion, cmdline, avcSpoof, logEnabled, hideMnts)
+                                setKey("uname_release", unameRelease)
+                                setKey("uname_version", unameVersion)
                                 exec("uname 已更新", "susfs apply")
                             }, shape = RoundedCornerShape(12.dp)) { Text("用当前版本号") }
                         }
@@ -377,7 +368,7 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
                         enabled = hasAvcFeature && !busy && !readFailed,
                     ) { on ->
                         avcSpoof = on
-                        writeModel(paths, unameRelease, unameVersion, cmdline, avcSpoof, logEnabled, hideMnts)
+                        setKey("avc_log_spoof", on.toString())
                         exec("已保存（内核不支持该项）", "susfs apply")
                     }
 
@@ -388,7 +379,7 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
                         enabled = features.contains("CONFIG_KSU_SUSFS_ENABLE_LOG") && !busy && !readFailed,
                     ) { on ->
                         logEnabled = on
-                        writeModel(paths, unameRelease, unameVersion, cmdline, avcSpoof, logEnabled, hideMnts)
+                        setKey("log_enabled", on.toString())
                         exec("内核日志已${if (on) "开启" else "关闭"}", "susfs apply")
                     }
 
@@ -399,7 +390,7 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
                         enabled = features.contains("CONFIG_KSU_SUSFS_SUS_MOUNT") && !busy && !readFailed,
                     ) { on ->
                         hideMnts = on
-                        writeModel(paths, unameRelease, unameVersion, cmdline, avcSpoof, logEnabled, hideMnts)
+                        setKey("hide_sus_mnts", on.toString())
                         exec("挂载隐藏已${if (on) "开启" else "关闭"}", "susfs apply")
                     }
                 }
@@ -473,7 +464,7 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
                             val real = runCatching { ShellUtils.fastCmd("uname -r") }.getOrDefault("").trim()
                             if (real.isNotBlank()) unameRelease = real
                             if (unameVersion.isBlank()) unameVersion = "#1 SMP PREEMPT"
-                            writeModel(paths, unameRelease, unameVersion, cmdline, avcSpoof, logEnabled, hideMnts)
+                            setKey("paths", paths.joinToString("|"))
                             busy = true
                             scope.launch {
                                 withContext(Dispatchers.IO) {
@@ -574,7 +565,7 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
                     if (p.startsWith("/")) {
                         showAdd = false
                         paths = (paths + p).distinct()
-                        writeModel(paths, unameRelease, unameVersion, cmdline, avcSpoof, logEnabled, hideMnts)
+                        setKey("paths", paths.joinToString("|"))
                         exec("已隐藏 $p", "susfs apply")
                     }
                 }) { Text("添加") }
