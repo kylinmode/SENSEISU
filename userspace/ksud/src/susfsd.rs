@@ -590,12 +590,22 @@ fn push_hide_module(name: &str) -> Result<()> {
         !name.is_empty() && name.len() < 64 && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_'),
         "模块名不合法"
     );
-    let mut f = std::fs::OpenOptions::new()
-        .write(true)
-        .open(SUSFS_HIDE_MODULES_NODE)
-        .context("打不开 /proc/susfs_hide_modules（SUSFS 未加载？）")?;
-    writeln!(f, "add {name}").context("写入失败")?;
-    Ok(())
+    // 不同版本的 SUSFS 支持的命令不一样，逐个尝试
+    let attempts = [format!("add {name}\n"), format!("set {name}\n"), format!("{name}\n")];
+    let mut last: Option<std::io::Error> = None;
+    for cmd in attempts {
+        match std::fs::OpenOptions::new().write(true).open(SUSFS_HIDE_MODULES_NODE) {
+            Ok(mut f) => match f.write_all(cmd.as_bytes()) {
+                Ok(()) => return Ok(()),
+                Err(e) => last = Some(e),
+            },
+            Err(e) => {
+                return Err(e).context("打不开 /proc/susfs_hide_modules（SUSFS 未加载？）");
+            }
+        }
+    }
+    Err(last.unwrap_or_else(|| std::io::Error::from_raw_os_error(22)))
+        .context("写入失败（当前 SUSFS 不接受 add/set/bare 三种写法）")
 }
 
 pub fn list_hide_modules() -> Result<()> {
@@ -633,9 +643,13 @@ pub fn unhide_modules(names: &[String]) -> Result<()> {
         .filter(|s| !s.is_empty() && !names.iter().any(|n| n == s))
         .map(str::to_owned)
         .collect();
-    if let Ok(mut f) = std::fs::OpenOptions::new().write(true).open(SUSFS_HIDE_MODULES_NODE) {
-        for n in names {
-            let _ = writeln!(f, "del {}", n.trim());
+    for n in names {
+        for cmd in [format!("del {}\n", n.trim()), format!("clear\n")] {
+            if let Ok(mut f) = std::fs::OpenOptions::new().write(true).open(SUSFS_HIDE_MODULES_NODE) {
+                if f.write_all(cmd.as_bytes()).is_ok() {
+                    break;
+                }
+            }
         }
     }
     list.sort();
