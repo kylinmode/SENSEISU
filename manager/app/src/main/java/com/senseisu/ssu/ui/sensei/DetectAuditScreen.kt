@@ -31,6 +31,17 @@ data class AuditItem(
     val leaked: Boolean,   // true = 能被检测到（危险）
 )
 
+
+/** 以管理器自身的应用身份执行（不经过 su）——普通 App 看到的就是这个结果 */
+private fun shAsApp(script: String): String = runCatching {
+    val pb = ProcessBuilder("/system/bin/sh", "-c", script)
+    pb.redirectErrorStream(true)
+    val proc = pb.start()
+    val out = proc.inputStream.bufferedReader().readText()
+    proc.waitFor()
+    out
+}.getOrDefault("")
+
 private fun sh(cmd: String): String =
     runCatching { ShellUtils.fastCmd(cmd) }.getOrDefault("").trim()
 
@@ -53,10 +64,8 @@ private fun runAudit(): List<AuditItem> {
         checks.forEach { (k, c) -> appendLine("echo \"@@$k\"; $c") }
     }
 
-    // 先落到 /data/local/tmp，再用 shell uid 执行，模拟「普通 App 视角」
-    val b64 = android.util.Base64.encodeToString(script.toByteArray(), android.util.Base64.NO_WRAP)
-    sh("echo $b64 | base64 -d > /data/local/tmp/ssu-audit.sh && chmod 755 /data/local/tmp/ssu-audit.sh")
-    val out = sh("su 2000 -c 'sh /data/local/tmp/ssu-audit.sh' 2>/dev/null || sh /data/local/tmp/ssu-audit.sh")
+    // 关键：用「应用自身身份」跑，root/shell 对 sus_path 是豁免的，看到的不算数
+    val out = shAsApp(script)
     val sections = linkedMapOf<String, StringBuilder>()
     var cur: String? = null
     out.lines().forEach { line ->
