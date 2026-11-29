@@ -40,8 +40,34 @@ private fun ksudPath(): String = com.senseisu.ssu.ui.util.ksudPathForDiagnostics
 
 private fun confFile(ctx: android.content.Context) = java.io.File(ctx.filesDir, SUSFS_CONF_REL)
 
-private fun readConfText(ctx: android.content.Context): String =
-    runCatching { if (confFile(ctx).exists()) confFile(ctx).readText() else "" }.getOrDefault("")
+private fun readConfText(ctx: android.content.Context): String {
+    val f = confFile(ctx)
+    runCatching {
+        if (f.exists() && f.length() > 0) return f.readText()
+    }
+    // 一次性迁移：旧位置还有配置就搬过来（之后只用私有目录）
+    runCatching {
+        val legacy = ShellUtils.fastCmd("cat /data/ssu/susfs.conf 2>/dev/null")
+        if (legacy.isNotBlank()) {
+            f.writeText(legacy)
+            ShellUtils.fastCmd("rm -f /data/ssu/susfs.conf")
+            return legacy
+        }
+    }
+    // 都没有就建一份默认配置，避免"未找到"
+    val def = buildString {
+        appendLine("# SenseiSU SUSFS 配置")
+        appendLine("paths=")
+        appendLine("uname_release=")
+        appendLine("uname_version=")
+        appendLine("cmdline=")
+        appendLine("avc_log_spoof=false")
+        appendLine("log_enabled=false")
+        appendLine("hide_sus_mnts=true")
+    }
+    runCatching { f.writeText(def) }
+    return def
+}
 
 private fun getKey(text: String, key: String): String =
     text.lines().firstOrNull { it.startsWith("$key=") }?.substringAfter("=")?.trim().orEmpty()
@@ -232,7 +258,7 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
                     )
                     if (readFailed) {
                         Text(
-                            "读不到配置文件。如果它被 sus_path 隐藏了，先在反检测自查里取消隐藏 /data/ssu。",
+                            "读不到配置。配置存在应用私有目录 files/susfs.conf，请在下方重新添加路径。",
                             fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.error,
                         )
