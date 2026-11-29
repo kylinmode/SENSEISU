@@ -1,0 +1,84 @@
+name: Emulator Test
+
+on:
+  workflow_dispatch:
+    inputs:
+      api_level:
+        description: 'Android API level'
+        default: '34'
+        required: false
+      target:
+        description: 'Emulator target'
+        default: 'aosp_atd'
+        required: false
+
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install NDK
+        run: |
+          yes | sdkmanager --install "ndk;29.0.14206865" >/dev/null 2>&1 || true
+          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/29.0.14206865" >> $GITHUB_ENV
+
+      - name: Build ksud (x86_64) for the emulator
+        run: |
+          rustup target add x86_64-linux-android
+          NDK="$ANDROID_NDK_HOME"
+          BIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          export PATH="$BIN:$PATH"
+          export CC_x86_64_linux_android="$BIN/x86_64-linux-android26-clang"
+          export AR_x86_64_linux_android="$BIN/llvm-ar"
+          export CARGO_TARGET_X86_64_LINUX_ANDROID_LINKER="$BIN/x86_64-linux-android26-clang"
+          cd userspace/ksud
+          cargo build --release --target x86_64-linux-android --bin ksud
+          cp target/x86_64-linux-android/release/ksud "$GITHUB_WORKSPACE/ksud-x86_64"
+
+      - name: Build APK
+        run: |
+          cd manager
+          echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
+          ./gradlew --no-daemon :app:assembleRelease -x lint || ./gradlew --no-daemon :app:assembleDebug
+          find app/build/outputs/apk -name '*.apk' | head -5
+
+      - name: Boot emulator and run checks
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ github.event.inputs.api_level || 34 }}
+          target: ${{ github.event.inputs.target || 'aosp_atd' }}
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -no-audio -no-boot-anim -accel auto
+          script: |
+            set -x
+            APK=$(find manager/app/build/outputs/apk -name '*.apk' | head -1)
+            adb install -r -d "$APK" || adb install -r "$APK"
+            adb root || true
+            adb wait-for-device
+            adb shell mkdir -p /data/ssu
+            adb push ksud-x86_64 /data/local/tmp/ksud
+            adb shell chmod 755 /data/local/tmp/ksud
+            # 1. CLI 是否能在虚拟设备上跑起来
+            adb shell /data/local/tmp/ksud --version
+            # 2. pid 解析 + maps 解析 + dlopen 偏移计算
+            adb shell am start -a android.intent.action.MAIN -n com.android.settings/.Settings || true
+            sleep 3
+            adb shell /data/local/tmp/ksud inject --pkg com.android.settings --lib /data/ssu/libssu_host.so --dry-run
+            # 3. susfs 命令应报"未支持"（虚拟设备没有我们的驱动）
+            adb shell /data/local/tmp/ksud susfs version || true
+            # 4. APK 是否装得上、启动不崩
+            adb shell monkey -p com.senseisu.ssu -c android.intent.category.LAUNCHER 1 || true
+            sleep 5
+            adb shell pidof com.senseisu.ssu && echo "APP_RUNNING"
