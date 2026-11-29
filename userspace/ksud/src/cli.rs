@@ -160,7 +160,7 @@ enum Commands {
         #[arg(long)]
         pid: Option<i32>,
         /// Path of the .so to load inside the target
-        #[arg(long)]
+        #[arg(long, default_value = "/data/ssu/libssu_host.so")]
         lib: String,
         /// Only resolve addresses and print the plan
         #[arg(long, default_value_t = false)]

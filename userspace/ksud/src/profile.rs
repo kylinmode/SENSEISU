@@ -437,7 +437,8 @@ pub fn grant_root(pkg: &str) -> Result<()> {
             gid: 0,
             groups: vec![],
             capabilities: vec![],
-            selinux_domain: String::new(),
+            // 内核要求 allow_su 时域不能为空（use_default 也会先校验）
+            selinux_domain: "u:r:ksu:s0".to_string(),
             namespace: Namespace::Inherited,
             flags: vec![],
         }),
