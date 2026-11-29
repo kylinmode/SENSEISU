@@ -29,6 +29,7 @@ static volatile int g_running = 1;
 /* 配置 */
 static char g_pkg[256];
 static char g_scene[256];
+static char g_url_keyword[128];
 static int g_enabled;
 
 /* 已挂载的 View（全局引用） */
@@ -115,6 +116,7 @@ static void load_conf(void)
         if (!strcmp(k, "enabled")) g_enabled = atoi(v);
         else if (!strcmp(k, "pkg")) snprintf(g_pkg, sizeof(g_pkg), "%s", v);
         else if (!strcmp(k, "scene")) snprintf(g_scene, sizeof(g_scene), "%s", v);
+        else if (!strcmp(k, "url_keyword")) snprintf(g_url_keyword, sizeof(g_url_keyword), "%s", v);
     }
     fclose(f);
 }
@@ -291,6 +293,56 @@ static void attach_view(JNIEnv *env, jobject activity)
     __android_log_print(4, TAG, "attached to %s", g_scene);
 }
 
+/* ---------------- WebView URL 检测 ---------------- */
+
+/* 递归在 View 树里找 WebView，返回它的 URL（局部引用 jstring），找不到返回 NULL */
+static jstring find_webview_url(JNIEnv *env, jobject view, int depth)
+{
+    if (!view || depth > 24) return NULL;
+
+    jclass cls = (*env)->GetObjectClass(env, view);
+    if (!cls) return NULL;
+
+    /* 类名判断 */
+    jclass cls_cls = (*env)->GetObjectClass(env, cls);
+    jmethodID get_name = (*env)->GetMethodID(env, cls_cls, "getName", "()Ljava/lang/String;");
+    if (get_name) {
+        jstring nm = (jstring)(*env)->CallObjectMethod(env, cls, get_name);
+        if (nm) {
+            const char *c = (*env)->GetStringUTFChars(env, nm, NULL);
+            int is_wv = c && strcmp(c, "android.webkit.WebView") == 0;
+            if (is_wv) {
+                jmethodID get_url = (*env)->GetMethodID(env, cls, "getUrl", "()Ljava/lang/String;");
+                if (get_url) {
+                    jstring url = (jstring)(*env)->CallObjectMethod(env, view, get_url);
+                    (*env)->ReleaseStringUTFChars(env, nm, c);
+                    return url;
+                }
+            }
+            if (c) (*env)->ReleaseStringUTFChars(env, nm, c);
+        }
+    }
+    throw_clear(env);
+
+    /* 是 ViewGroup 就往下找 */
+    jclass vg_cls = find_class(env, "android/view/ViewGroup");
+    if (vg_cls && (*env)->IsInstanceOf(env, view, vg_cls)) {
+        jmethodID count = (*env)->GetMethodID(env, vg_cls, "getChildCount", "()I");
+        jmethodID child = (*env)->GetMethodID(env, vg_cls, "getChildAt",
+                                              "(I)Landroid/view/View;");
+        if (count && child) {
+            jint n = (*env)->CallIntMethod(env, view, count);
+            for (jint i = 0; i < n && i < 200; i++) {
+                jobject c = (*env)->CallObjectMethod(env, view, child, i);
+                jstring url = find_webview_url(env, c, depth + 1);
+                if (url) return url;
+            }
+        }
+        throw_clear(env);
+    }
+    return NULL;
+}
+
 /* ---------------- 场景判定 ---------------- */
 
 /* 返回当前 resumed 的 Activity 类名；没有则返回 NULL */
@@ -353,43 +405,60 @@ static void *worker(void *arg)
 
         load_conf();
 
-        if (g_enabled && g_scene[0]) {
-            jstring cls = current_activity_class(env);
-            if (cls) {
-                const char *name = (*env)->GetStringUTFChars(env, cls, NULL);
-                int match = name && strstr(name, g_scene) != NULL;
-                (*env)->ReleaseStringUTFChars(env, cls, name);
-                if (match) {
-                    jobject at_cls = NULL;
-                    (void)at_cls;
-                    /* 取到 activity 后挂 View */
-                    /* 简化：重新走一遍取 activity */
-                    jclass atc = find_class(env, "android/app/ActivityThread");
-                    if (atc) {
-                        jobject at = get_static_obj(env, atc, "sCurrentActivityThread",
-                                                    "Landroid/app/ActivityThread;");
-                        jobject map = at ? get_obj_field(env, at, "mActivities",
-                                                         "Landroid/util/ArrayMap;") : NULL;
-                        if (map) {
-                            jint n = call_int(env, map, "size", "()I");
-                            for (jint i = 0; i < n; i++) {
-                                jobject rec = call_obj_i(env, map, "valueAt",
-                                                         "(I)Ljava/lang/Object;", i);
-                                if (!rec) continue;
-                                if (get_bool_field(env, rec, "paused")) continue;
-                                jobject act = get_obj_field(env, rec, "activity",
-                                                            "Landroid/app/Activity;");
-                                if (act) { attach_view(env, act); break; }
-                            }
-                        }
-                    }
-                } else {
-                    detach_view(env);
+        /* 当前 resumed 的 activity */
+        jobject act = NULL;
+        jstring act_cls_name = current_activity_class(env);
+
+        jclass atc = find_class(env, "android/app/ActivityThread");
+        if (atc) {
+            jobject at = get_static_obj(env, atc, "sCurrentActivityThread",
+                                        "Landroid/app/ActivityThread;");
+            jobject map = at ? get_obj_field(env, at, "mActivities",
+                                             "Landroid/util/ArrayMap;") : NULL;
+            if (map) {
+                jint n = call_int(env, map, "size", "()I");
+                for (jint i = 0; i < n; i++) {
+                    jobject rec = call_obj_i(env, map, "valueAt",
+                                             "(I)Ljava/lang/Object;", i);
+                    if (!rec) continue;
+                    if (get_bool_field(env, rec, "paused")) continue;
+                    act = get_obj_field(env, rec, "activity", "Landroid/app/Activity;");
+                    if (act) break;
                 }
             }
-        } else {
-            detach_view(env);
         }
+
+        int show = 0;
+        if (g_enabled && act) {
+            /* ① 画面过滤（scene 为空表示不限画面） */
+            int scene_ok = 1;
+            if (g_scene[0] && act_cls_name) {
+                const char *nm = (*env)->GetStringUTFChars(env, act_cls_name, NULL);
+                scene_ok = nm && strstr(nm, g_scene) != NULL;
+                if (nm) (*env)->ReleaseStringUTFChars(env, act_cls_name, nm);
+            }
+
+            /* ② URL 关键词过滤（仅对 WebView 内核浏览器有效） */
+            int url_ok = 1;
+            if (scene_ok && g_url_keyword[0]) {
+                url_ok = 0;
+                jobject win = call_obj(env, act, "getWindow", "()Landroid/view/Window;");
+                jobject decor = win ? call_obj(env, win, "getDecorView", "()Landroid/view/View;") : NULL;
+                if (decor) {
+                    jstring url = find_webview_url(env, decor, 0);
+                    if (url) {
+                        const char *u = (*env)->GetStringUTFChars(env, url, NULL);
+                        url_ok = u && strstr(u, g_url_keyword) != NULL;
+                        if (u) (*env)->ReleaseStringUTFChars(env, url, u);
+                    }
+                }
+            }
+
+            show = scene_ok && url_ok;
+        }
+
+        if (show) attach_view(env, act);
+        else detach_view(env);
 
         usleep(500 * 1000);
     }

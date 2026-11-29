@@ -33,6 +33,21 @@ const val HOST_LIB = "/data/ssu/libssu_host.so"
 
 private data class AppEntry(val pkg: String, val label: String)
 
+/** 只支持 WebView 内核的浏览器（Chrome / Firefox 读不到 URL） */
+private val BROWSERS = listOf(
+    AppEntry("mark.via", "Via"),
+    AppEntry("com.UCMobile", "UC 浏览器"),
+    AppEntry("com.quark.browser", "夸克"),
+    AppEntry("com.tencent.mtt", "QQ 浏览器"),
+    AppEntry("com.baidu.searchbox", "百度"),
+    AppEntry("com.qihoo.browser", "360 浏览器"),
+    AppEntry("com.mmbox.xbrowser", "X 浏览器"),
+    AppEntry("com.heytap.browser", "OPPO 浏览器"),
+    AppEntry("com.android.browser", "系统浏览器"),
+    AppEntry("com.huawei.browser", "华为浏览器"),
+    AppEntry("com.miui.browser", "小米浏览器"),
+)
+
 private fun listApps(pm: PackageManager): List<AppEntry> =
     runCatching {
         pm.getInstalledApplications(PackageManager.GET_META_DATA)
@@ -41,17 +56,23 @@ private fun listApps(pm: PackageManager): List<AppEntry> =
             .sortedBy { it.label }
     }.getOrDefault(emptyList())
 
-private fun writeHostConf(enabled: Boolean, pkg: String, scene: String): Boolean = runCatching {
+private fun writeHostConf(enabled: Boolean, pkg: String, scene: String, urlKeyword: String): Boolean = runCatching {
     val body = buildString {
         appendLine("# SenseiSU 寄生宿主配置")
         appendLine("enabled=" + if (enabled) 1 else 0)
         appendLine("pkg=$pkg")
         appendLine("scene=$scene")
+        appendLine("url_keyword=$urlKeyword")
     }
     val b64 = android.util.Base64.encodeToString(body.toByteArray(), android.util.Base64.NO_WRAP)
     ShellUtils.fastCmd("mkdir -p /data/ssu && echo $b64 | base64 -d > $HOST_CONF && chmod 600 $HOST_CONF")
     true
 }.getOrDefault(false)
+
+private fun readUrlKeyword(): String = runCatching {
+    val text = ShellUtils.fastCmd("cat $HOST_CONF 2>/dev/null")
+    text.lines().firstOrNull { it.startsWith("url_keyword=") }?.substringAfter("=")?.trim().orEmpty()
+}.getOrDefault("")
 
 private fun readHostConf(): Triple<Boolean, String, String> = runCatching {
     val text = ShellUtils.fastCmd("cat $HOST_CONF 2>/dev/null")
@@ -72,10 +93,18 @@ fun HostInjectScreen(navigator: DestinationsNavigator) {
     val snackbar = remember { SnackbarHostState() }
     val pm = context.packageManager
 
-    val apps = remember { listApps(pm) }
+    val browsers = remember {
+        BROWSERS.map { b ->
+            val installed = runCatching { pm.getPackageInfo(b.pkg, 0) }.isSuccess
+            Triple(b, installed, runCatching {
+                pm.getApplicationLabel(pm.getApplicationInfo(b.pkg, 0)).toString()
+            }.getOrDefault(b.label))
+        }
+    }
     var enabled by remember { mutableStateOf(false) }
     var hostPkg by remember { mutableStateOf("") }
     var scene by remember { mutableStateOf("") }
+    var urlKeyword by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var showPicker by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
@@ -83,13 +112,14 @@ fun HostInjectScreen(navigator: DestinationsNavigator) {
     LaunchedEffect(Unit) {
         val (e, p, s) = withContext(Dispatchers.IO) { readHostConf() }
         enabled = e; hostPkg = p; scene = s
+        urlKeyword = withContext(Dispatchers.IO) { readUrlKeyword() }
     }
 
     fun save(andInject: Boolean) {
         busy = true
         scope.launch {
             val msg = withContext(Dispatchers.IO) {
-                writeHostConf(enabled, hostPkg, scene)
+                writeHostConf(enabled, hostPkg, scene, urlKeyword)
                 // 把 so 放到 /data/ssu
                 ShellUtils.fastCmd(
                     "mkdir -p /data/ssu && " +
@@ -178,6 +208,24 @@ fun HostInjectScreen(navigator: DestinationsNavigator) {
                 }
             }
 
+            Card(shape = RoundedCornerShape(18.dp)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("URL 关键词（可选）", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                    OutlinedTextField(
+                        value = urlKeyword,
+                        onValueChange = { urlKeyword = it },
+                        singleLine = true,
+                        placeholder = { Text("例如 ssu —— 只有地址含这个词才出现") },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Text(
+                        "留空 = 进入宿主就显示；填了则只在匹配的网页显示。\n仅对 WebView 内核浏览器有效（Chrome / Firefox 不支持）。",
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
             Button(
                 onClick = { save(false) },
                 enabled = !busy && hostPkg.isNotBlank(),
@@ -202,35 +250,38 @@ fun HostInjectScreen(navigator: DestinationsNavigator) {
     }
 
     if (showPicker) {
-        val filtered = apps.filter {
-            query.isBlank() || it.label.contains(query, true) || it.pkg.contains(query, true)
-        }
         AlertDialog(
             onDismissRequest = { showPicker = false },
-            title = { Text("选择宿主应用") },
+            title = { Text("选择浏览器宿主") },
             text = {
-                Column {
-                    OutlinedTextField(
-                        value = query,
-                        onValueChange = { query = it },
-                        singleLine = true,
-                        placeholder = { Text("搜索") },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    LazyColumn(Modifier.heightIn(max = 380.dp)) {
-                        items(filtered) { app ->
-                            Column(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        hostPkg = app.pkg
-                                        showPicker = false
-                                    }
-                                    .padding(vertical = 8.dp)
-                            ) {
-                                Text(app.label, fontSize = 13.sp)
-                                Text(app.pkg, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                LazyColumn(Modifier.heightIn(max = 420.dp)) {
+                    items(browsers) { (entry, installed, label) ->
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable(enabled = installed) {
+                                    hostPkg = entry.pkg
+                                    showPicker = false
+                                }
+                                .padding(vertical = 10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    if (installed) label else entry.label,
+                                    fontSize = 13.sp,
+                                    color = if (installed) MaterialTheme.colorScheme.onSurface
+                                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                Text(
+                                    entry.pkg,
+                                    fontSize = 10.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            if (!installed) {
+                                Text("未安装", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }
