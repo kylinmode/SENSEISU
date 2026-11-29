@@ -26,7 +26,6 @@ mod feature;
 mod feature_id;
 #[cfg(target_os = "android")]
 mod init_event;
-mod inject;
 #[cfg(target_os = "android")]
 mod ksucalls;
 #[cfg(target_os = "android")]

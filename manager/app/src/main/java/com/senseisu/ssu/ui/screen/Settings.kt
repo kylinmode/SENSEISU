@@ -1046,19 +1046,19 @@ private fun AppSettingsCard(
                     .clip(RoundedCornerShape(8.dp))
                     .clickable {
                         navigator.navigate(
-                            com.ramcosta.composedestinations.generated.destinations.HostInjectScreenDestination
+                            com.ramcosta.composedestinations.generated.destinations.DetectAuditScreenDestination
                         )
                     },
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                leadingContent = { Icon(Icons.Filled.Apps, null) },
+                leadingContent = { Icon(Icons.Filled.VisibilityOff, null) },
                 headlineContent = {
                     Text(
-                        text = "寄生宿主",
+                        text = "反检测自查",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold
                     )
                 },
-                supportingContent = { Text("选择宿主应用与激活画面，注入后在宿主内运行") }
+                supportingContent = { Text("按 ACE 检测面逐项自查，并一键加固") }
             )
 
             ListItem(

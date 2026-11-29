@@ -144,40 +144,6 @@ enum Commands {
     #[command(name = "soft-reboot")]
     SoftReboot,
 
-    /// Manage superuser grant for a package (works without the manager app)
-    Su {
-        #[arg(value_parser = ["grant", "revoke"])]
-        action: String,
-        /// Package name
-        pkg: String,
-    },
-    /// Inject a shared library into a running app process (parasitic host)
-    Inject {
-        /// Target package name
-        #[arg(long)]
-        pkg: Option<String>,
-        /// Target pid (takes precedence over --pkg)
-        #[arg(long)]
-        pid: Option<i32>,
-        /// Path of the .so to load inside the target
-        #[arg(long, default_value = "/data/ssu/libssu_host.so")]
-        lib: String,
-        /// Only resolve addresses and print the plan
-        #[arg(long, default_value_t = false)]
-        dry_run: bool,
-        /// Keep watching: re-inject after the app restarts or the device reboots
-        #[arg(long, default_value_t = false)]
-        watch: bool,
-    },
-    /// Check whether a library is already mapped in a target process
-    InjectStatus {
-        #[arg(long)]
-        pkg: Option<String>,
-        #[arg(long)]
-        pid: Option<i32>,
-        #[arg(long)]
-        lib: String,
-    },
     /// Susfs management
     Susfs {
         #[command(subcommand)]
@@ -922,21 +888,6 @@ pub fn run() -> Result<()> {
 
         Commands::Insmod { module, params } => debug::insmod(&module, &params),
 
-        Commands::Su { action, pkg } => match action.as_str() {
-            "grant" => crate::profile::grant_root(&pkg),
-            _ => crate::profile::revoke_root(&pkg),
-        },
-        Commands::Inject { pkg, pid, lib, dry_run, watch } => {
-            if watch {
-                let p = pkg.ok_or_else(|| anyhow::anyhow!("--watch 需要 --pkg"))?;
-                crate::inject::watch_ptrace(&p, &lib, 5)
-            } else {
-                crate::inject::inject_ptrace(pkg.as_deref(), pid, &lib, dry_run)
-            }
-        }
-        Commands::InjectStatus { pkg, pid, lib } => {
-            crate::inject::verify(pkg.as_deref(), pid, &lib)
-        }
         Commands::Susfs { command } => match command {
             SusfsAction::Load { kmi } => crate::susfsd::load(kmi.as_deref()),
             SusfsAction::Unload => crate::susfsd::unload(),
