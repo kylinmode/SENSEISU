@@ -39,10 +39,6 @@ static int do_grant_root(void __user *arg)
     return ret;
 }
 
-extern int ksu_read_proc_mem(void __user *arg);
-extern int ksu_write_proc_mem(void __user *arg);
-extern int ksu_inject_lib(void __user *arg);
-
 static int do_get_info(void __user *arg)
 {
     struct ksu_get_info_cmd cmd = { .version = KERNEL_SU_VERSION, .flags = 0 };
@@ -947,27 +943,6 @@ static const struct ksu_ioctl_cmd_map ksu_ioctl_handlers[] = {
         .cmd = KSU_IOCTL_DISABLE_ESCAPE_TO_ROOT, 
         .name = "DISABLE_ESCAPE_TO_ROOT", 
         .handler = do_disable_escape_to_root, 
-        .perm_check = only_root,
-        .allow_su_session = true
-    },
-    {
-        .cmd = KSU_IOCTL_READ_PROC_MEM,
-        .name = "READ_PROC_MEM",
-        .handler = ksu_read_proc_mem,
-        .perm_check = only_root,
-        .allow_su_session = true
-    },
-    {
-        .cmd = KSU_IOCTL_WRITE_PROC_MEM,
-        .name = "WRITE_PROC_MEM",
-        .handler = ksu_write_proc_mem,
-        .perm_check = only_root,
-        .allow_su_session = true
-    },
-    {
-        .cmd = KSU_IOCTL_INJECT_LIB,
-        .name = "INJECT_LIB",
-        .handler = ksu_inject_lib,
         .perm_check = only_root,
         .allow_su_session = true
     },

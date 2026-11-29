@@ -272,13 +272,11 @@ fun HostInjectScreen(navigator: DestinationsNavigator) {
                 )
                 if (andInject && hostPkg.isNotBlank()) {
                     val ksud = ksudPathForDiagnostics()
-                    // ① ksud 装进 /data/adb（卸载管理器后仍可用）
-                    execKsudOutputRaw("$ksud install")
-                    // ② 给宿主授权 root（写 allowlist，重启有效）
+                    // 授权宿主 root（重启后仍有效）
                     val grant = execKsudOutputRaw("$ksud su grant $hostPkg")
-                    // ③ 用 wrap 属性预加载（安全，不改运行中进程）
-                    val wrap = execKsudOutputRaw("$ksud inject --wrap --pkg $hostPkg --lib $HOST_LIB")
-                    listOf(grant, wrap).filter { it.isNotBlank() }.joinToString("\n")
+                    // ptrace 注入（不设属性、不动内核）
+                    val injected = execKsudOutputRaw("$ksud inject --pkg $hostPkg --lib $HOST_LIB")
+                    listOf(grant, injected).filter { it.isNotBlank() }.joinToString("\n")
                 } else ""
             }
             busy = false
@@ -383,43 +381,6 @@ fun HostInjectScreen(navigator: DestinationsNavigator) {
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) { Text(if (busy) "处理中…" else "保存配置") }
-
-            OutlinedButton(
-                onClick = {
-                    if (hostPkg.isBlank()) return@OutlinedButton
-                    busy = true
-                    scope.launch {
-                        val r = withContext(Dispatchers.IO) {
-                            val k = ksudPathForDiagnostics()
-                            val u = execKsudOutputRaw("$k inject --unwrap --pkg $hostPkg")
-                            execKsudOutputRaw("am force-stop $hostPkg")
-                            u
-                        }
-                        busy = false
-                        snackbar.showSnackbar(r.ifBlank { "已取消预加载" })
-                    }
-                },
-                enabled = !busy && hostPkg.isNotBlank(),
-                shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.fillMaxWidth(),
-            ) { Text("取消预加载（浏览器卡住时用）") }
-
-            Button(
-                onClick = {
-                    if (hostPkg.isBlank()) return@Button
-                    busy = true
-                    scope.launch {
-                        val r = withContext(Dispatchers.IO) {
-                            execKsudOutputRaw("pkill -f $hostPkg; am force-stop $hostPkg; echo 已结束宿主进程")
-                        }
-                        busy = false
-                        snackbar.showSnackbar(r.ifBlank { "已结束宿主进程，重新打开浏览器即可" })
-                    }
-                },
-                enabled = !busy && hostPkg.isNotBlank(),
-                shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.fillMaxWidth(),
-            ) { Text("结束宿主进程（让预加载生效）") }
 
             Button(
                 onClick = { save(true) },

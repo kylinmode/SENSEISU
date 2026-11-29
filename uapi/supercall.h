@@ -201,30 +201,6 @@ static const __u32 KSU_IOCTL_ADD_TRY_UMOUNT = _IOC(_IOC_WRITE, 'K', 18, 0);
 static const __u32 KSU_IOCTL_SET_INIT_PGRP = _IO('K', 19);
 static const __u32 KSU_IOCTL_GET_SULOG_FD = _IOW('K', 20, struct ksu_get_sulog_fd_cmd);
 static const __u32 KSU_IOCTL_DISABLE_ESCAPE_TO_ROOT = _IO('K', 21);
-/* ---- 跨进程内存读写 / 线程劫持（寄生注入用）---- */
-#define KSU_PROC_MEM_MAX (256 * 1024)
-
-struct ksu_proc_mem_cmd {
-    __s32 pid;
-    __u32 len;
-    __u64 addr;     /* 目标进程内的地址 */
-    __u64 buf;      /* 调用者缓冲区（用户态指针） */
-    __s32 err;
-};
-
-struct ksu_inject_cmd {
-    __s32 pid;
-    __s32 tid;          /* 0 = 自动挑一个线程 */
-    __u64 dlopen_addr;  /* 目标进程里 dlopen 的地址（ksud 算好） */
-    __u64 lib_path;     /* 调用者缓冲区：so 路径字符串 */
-    __u32 path_len;
-    __s32 err;
-};
-
-static const __u32 KSU_IOCTL_READ_PROC_MEM = _IOWR('K', 22, struct ksu_proc_mem_cmd);
-static const __u32 KSU_IOCTL_WRITE_PROC_MEM = _IOWR('K', 23, struct ksu_proc_mem_cmd);
-static const __u32 KSU_IOCTL_INJECT_LIB = _IOWR('K', 24, struct ksu_inject_cmd);
-
 static const __u32 KSU_IOCTL_GET_HOOK_MODE = _IOC(_IOC_READ, 'K', 98, 0);
 static const __u32 KSU_IOCTL_GET_VERSION_TAG = _IOC(_IOC_READ, 'K', 99, 0);
 

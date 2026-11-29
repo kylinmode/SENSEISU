@@ -165,15 +165,6 @@ enum Commands {
         /// Only resolve addresses and print the plan
         #[arg(long, default_value_t = false)]
         dry_run: bool,
-        /// Keep watching and re-inject when the app restarts
-        #[arg(long, default_value_t = false)]
-        watch: bool,
-        /// Use zygote wrap property (LD_PRELOAD) instead of register hijack
-        #[arg(long, default_value_t = false)]
-        wrap: bool,
-        /// Remove the wrap property
-        #[arg(long, default_value_t = false)]
-        unwrap: bool,
     },
     /// Check whether a library is already mapped in a target process
     InjectStatus {
@@ -932,19 +923,8 @@ pub fn run() -> Result<()> {
             "grant" => crate::profile::grant_root(&pkg),
             _ => crate::profile::revoke_root(&pkg),
         },
-        Commands::Inject { pkg, pid, lib, dry_run, watch, wrap, unwrap } => {
-            if wrap {
-                let p = pkg.ok_or_else(|| anyhow::anyhow!("--wrap 需要 --pkg"))?;
-                crate::inject::wrap_inject(&p, &lib)
-            } else if unwrap {
-                let p = pkg.ok_or_else(|| anyhow::anyhow!("--unwrap 需要 --pkg"))?;
-                crate::inject::unwrap_inject(&p)
-            } else if watch {
-                let p = pkg.ok_or_else(|| anyhow::anyhow!("--watch 需要 --pkg"))?;
-                crate::inject::watch(&p, &lib, 5)
-            } else {
-                crate::inject::inject(pkg.as_deref(), pid, &lib, dry_run)
-            }
+        Commands::Inject { pkg, pid, lib, dry_run } => {
+            crate::inject::inject_ptrace(pkg.as_deref(), pid, &lib, dry_run)
         }
         Commands::InjectStatus { pkg, pid, lib } => {
             crate::inject::verify(pkg.as_deref(), pid, &lib)
