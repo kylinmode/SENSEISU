@@ -53,7 +53,10 @@ private fun runAudit(): List<AuditItem> {
         checks.forEach { (k, c) -> appendLine("echo \"@@$k\"; $c") }
     }
 
-    val out = sh(script)
+    // 先落到 /data/local/tmp，再用 shell uid 执行，模拟「普通 App 视角」
+    val b64 = android.util.Base64.encodeToString(script.toByteArray(), android.util.Base64.NO_WRAP)
+    sh("echo $b64 | base64 -d > /data/local/tmp/ssu-audit.sh && chmod 755 /data/local/tmp/ssu-audit.sh")
+    val out = sh("su 2000 -c 'sh /data/local/tmp/ssu-audit.sh' 2>/dev/null || sh /data/local/tmp/ssu-audit.sh")
     val sections = linkedMapOf<String, StringBuilder>()
     var cur: String? = null
     out.lines().forEach { line ->

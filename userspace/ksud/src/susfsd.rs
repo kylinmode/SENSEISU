@@ -542,14 +542,27 @@ pub fn set_hide_sus_mnts(enabled: bool) -> Result<()> {
 }
 
 /// 把已保存的配置全部下发到内核（开机 & 手动应用）
+/// 开箱即用默认值：没有配置时也按这套走
+const DEFAULT_PATHS: &[&str] = &[
+    "/data/adb/modules",
+    "/data/adb/ksu",
+    "/sys/module/kernelsu",
+    "/sys/module/susfs_guard_lkm",
+    "/debug_ramdisk",
+    "/data/local/tmp",
+];
+const DEFAULT_HIDE_MODULES: &[&str] = &["kernelsu", "susfs_guard_lkm"];
+
 pub fn apply_saved_config() -> Result<()> {
     if detected_susfs_version().is_none() {
         return Ok(());
     }
-    if let Some(paths) = read_cfg(CFG_SUS_PATHS) {
-        for path in paths.split('|').filter(|l| !l.is_empty()) {
-            let _ = add_sus_path_syscall(path);
-        }
+    let paths: Vec<String> = match read_cfg(CFG_SUS_PATHS) {
+        Some(v) if !v.trim().is_empty() => v.split('|').map(str::to_owned).collect(),
+        _ => DEFAULT_PATHS.iter().map(|s| (*s).to_string()).collect(),
+    };
+    for path in paths.iter().filter(|l| !l.is_empty()) {
+        let _ = add_sus_path_syscall(path);
     }
     let rel = read_cfg(CFG_UNAME_RELEASE).unwrap_or_default();
     let ver = read_cfg(CFG_UNAME_VERSION).unwrap_or_default();
@@ -562,10 +575,16 @@ pub fn apply_saved_config() -> Result<()> {
     let _ = set_bool_syscall(CMD_SUSFS_ENABLE_AVC_LOG_SPOOFING, cfg_bool(CFG_AVC_LOG_SPOOF), "AVC 日志伪装");
     let _ = set_bool_syscall(CMD_SUSFS_ENABLE_LOG, cfg_bool(CFG_LOG_ENABLED), "SUSFS 日志");
     let _ = set_bool_syscall(CMD_SUSFS_HIDE_SUS_MNTS_FOR_NON_SU_PROCS, cfg_bool(CFG_HIDE_SUS_MNTS), "挂载隐藏");
-    if let Some(mods) = read_cfg(CFG_HIDE_MODULES) {
-        for m in mods.split('|').filter(|s| !s.is_empty()) {
-            let _ = push_hide_module(m);
-        }
+    let mods: Vec<String> = match read_cfg(CFG_HIDE_MODULES) {
+        Some(v) if !v.trim().is_empty() => v.split('|').map(str::to_owned).collect(),
+        _ => DEFAULT_HIDE_MODULES.iter().map(|s| (*s).to_string()).collect(),
+    };
+    for m in mods.iter().filter(|s| !s.is_empty()) {
+        let _ = push_hide_module(m);
+    }
+    // 没配置也把挂载隐藏打开
+    if read_cfg(CFG_HIDE_SUS_MNTS).is_none() {
+        let _ = set_bool_syscall(CMD_SUSFS_HIDE_SUS_MNTS_FOR_NON_SU_PROCS, true, "挂载隐藏");
     }
     Ok(())
 }
