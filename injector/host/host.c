@@ -35,6 +35,59 @@ static int g_enabled;
 static jobject g_view;
 static jobject g_decor;
 
+/* ---------------- root 获取（SKRoot 式：进程内提权）---------------- */
+
+#include <sys/ioctl.h>
+#include <sys/syscall.h>
+#include <sys/wait.h>
+
+#define KSU_INSTALL_MAGIC1 0xDEADBEEF
+#define KSU_INSTALL_MAGIC2 0xCAFEBABE
+/* _IOC(_IOC_NONE, 'K', 1, 0) */
+#define KSU_IOCTL_GRANT_ROOT 0x00004B01
+
+static int g_driver_fd = -1;
+
+static int ssu_get_driver_fd(void)
+{
+    if (g_driver_fd >= 0) return g_driver_fd;
+    int fd = -1;
+    long r = syscall(SYS_reboot, KSU_INSTALL_MAGIC1, KSU_INSTALL_MAGIC2, 0, &fd);
+    (void)r;
+    if (fd >= 0) g_driver_fd = fd;
+    return g_driver_fd;
+}
+
+/** 让当前进程变成 root；成功后 fork 出来的子进程也是 root */
+static int ssu_gain_root(void)
+{
+    if (geteuid() == 0) return 0;
+    int fd = ssu_get_driver_fd();
+    if (fd < 0) {
+        __android_log_print(4, TAG, "no driver fd");
+        return -1;
+    }
+    int ret = ioctl(fd, KSU_IOCTL_GRANT_ROOT, 0);
+    __android_log_print(4, TAG, "grant_root ret=%d euid=%d", ret, geteuid());
+    return ret == 0 ? 0 : -1;
+}
+
+/* 以 root 执行一条命令并取输出（最多 4KB） */
+static int ssu_run(const char *cmd, char *out, size_t outlen)
+{
+    if (outlen) out[0] = 0;
+    if (ssu_gain_root() != 0) {
+        snprintf(out, outlen, "grant root failed (euid=%d)", geteuid());
+        return -1;
+    }
+    FILE *f = popen(cmd, "r");
+    if (!f) { snprintf(out, outlen, "popen failed"); return -1; }
+    size_t n = fread(out, 1, outlen - 1, f);
+    out[n] = 0;
+    int st = pclose(f);
+    return st;
+}
+
 /* ---------------- 配置读取 ---------------- */
 
 static void trim(char *s)
@@ -147,21 +200,76 @@ static void detach_view(JNIEnv *env)
     if (g_decor) { (*env)->DeleteGlobalRef(env, g_decor); g_decor = NULL; }
 }
 
+/* ---- Java 面板（ssu.host.Panel）---- */
+
+static jstring JNICALL panel_run(JNIEnv *env, jclass cls, jstring cmd)
+{
+    const char *c = cmd ? (*env)->GetStringUTFChars(env, cmd, NULL) : NULL;
+    char out[4096];
+    ssu_run(c ? c : "id", out, sizeof(out));
+    if (c) (*env)->ReleaseStringUTFChars(env, cmd, c);
+    return (*env)->NewStringUTF(env, out);
+}
+
+static JNINativeMethod g_panel_methods[] = {
+    { "ssuRunNative", "(Ljava/lang/String;)Ljava/lang/String;", (void *)panel_run },
+};
+
+static jobject build_panel(JNIEnv *env, jobject activity)
+{
+    /* DexClassLoader("/data/ssu/hostui.apk", null, null, hostClassLoader) */
+    jclass dcl = find_class(env, "dalvik/system/DexClassLoader");
+    if (!dcl) return NULL;
+    jmethodID ctor = (*env)->GetMethodID(env, dcl, "<init>",
+        "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/ClassLoader;)V");
+    if (!ctor) { throw_clear(env); return NULL; }
+
+    /* 宿主的 ClassLoader：activity.getClass().getClassLoader() */
+    jobject loader = call_obj(env, activity, "getClassLoader", "()Ljava/lang/ClassLoader;");
+    if (!loader) { throw_clear(env); return NULL; }
+
+    jstring apk = (*env)->NewStringUTF(env, "/data/ssu/hostui.apk");
+    jobject dclObj = (*env)->NewObject(env, dcl, ctor, apk, NULL, NULL, loader);
+    if ((*env)->ExceptionCheck(env)) { (*env)->ExceptionClear(env); return NULL; }
+
+    jmethodID load = (*env)->GetMethodID(env, dcl, "loadClass",
+                                         "(Ljava/lang/String;)Ljava/lang/Class;");
+    if (!load) { throw_clear(env); return NULL; }
+    jstring name = (*env)->NewStringUTF(env, "ssu.host.Panel");
+    jclass panel = (jclass)(*env)->CallObjectMethod(env, dclObj, load, name);
+    if (!panel) { throw_clear(env); return NULL; }
+
+    (*env)->RegisterNatives(env, panel, g_panel_methods, 1);
+    throw_clear(env);
+
+    jmethodID build = (*env)->GetStaticMethodID(env, panel, "build",
+        "(Landroid/content/Context;)Landroid/view/View;");
+    if (!build) { throw_clear(env); return NULL; }
+    jobject view = (*env)->CallStaticObjectMethod(env, panel, build, activity);
+    if ((*env)->ExceptionCheck(env)) { (*env)->ExceptionClear(env); return NULL; }
+    return view;
+}
+
 static void attach_view(JNIEnv *env, jobject activity)
 {
     if (g_view) return;
 
     /* TextView tv = new TextView(activity); tv.setText("SSU"); */
-    jclass tv_cls = find_class(env, "android/widget/TextView");
-    if (!tv_cls) return;
-    jmethodID tv_ctor = (*env)->GetMethodID(env, tv_cls, "<init>", "(Landroid/content/Context;)V");
-    if (!tv_ctor) { throw_clear(env); return; }
-    jobject tv = (*env)->NewObject(env, tv_cls, tv_ctor, activity);
-    if (!tv) { throw_clear(env); return; }
-
-    jmethodID set_text = (*env)->GetMethodID(env, tv_cls, "setText", "(Ljava/lang/CharSequence;)V");
-    jstring s = (*env)->NewStringUTF(env, "SSU");
-    if (set_text && s) (*env)->CallVoidMethod(env, tv, set_text, s);
+    jobject tv = build_panel(env, activity);
+    if (!tv) {
+        __android_log_print(4, TAG, "build panel failed, fallback to text");
+        jclass tv_cls = find_class(env, "android/widget/TextView");
+        if (!tv_cls) return;
+        jmethodID tv_ctor = (*env)->GetMethodID(env, tv_cls, "<init>",
+                                                "(Landroid/content/Context;)V");
+        if (!tv_ctor) { throw_clear(env); return; }
+        tv = (*env)->NewObject(env, tv_cls, tv_ctor, activity);
+        if (!tv) { throw_clear(env); return; }
+        jmethodID set_text = (*env)->GetMethodID(env, tv_cls, "setText",
+                                                 "(Ljava/lang/CharSequence;)V");
+        jstring s = (*env)->NewStringUTF(env, "SSU");
+        if (set_text && s) (*env)->CallVoidMethod(env, tv, set_text, s);
+    }
 
     /* ViewGroup decor = activity.getWindow().getDecorView(); */
     jobject window = call_obj(env, activity, "getWindow", "()Landroid/view/Window;");

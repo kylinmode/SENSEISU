@@ -92,7 +92,9 @@ fun HostInjectScreen(navigator: DestinationsNavigator) {
                 writeHostConf(enabled, hostPkg, scene)
                 // 把 so 放到 /data/ssu
                 ShellUtils.fastCmd(
-                    "mkdir -p /data/ssu && cp /data/data/com.senseisu.ssu/assets/libssu_host.so $HOST_LIB && chmod 755 $HOST_LIB"
+                    "mkdir -p /data/ssu && " +
+                        "cp /data/data/com.senseisu.ssu/assets/libssu_host.so $HOST_LIB && chmod 755 $HOST_LIB && " +
+                        "cp /data/data/com.senseisu.ssu/assets/hostui.apk /data/ssu/hostui.apk && chmod 644 /data/ssu/hostui.apk"
                 )
                 if (andInject && hostPkg.isNotBlank()) {
                     execKsudOutputRaw("${ksudPathForDiagnostics()} inject --pkg $hostPkg --lib $HOST_LIB")
