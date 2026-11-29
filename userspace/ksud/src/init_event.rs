@@ -188,6 +188,11 @@ pub fn on_boot_completed() {
     ksucalls::report_boot_complete();
     info!("on_boot_completed triggered!");
 
+    // 开机早期模块可能还没加载完，这里再下发一次（/sys/module 规则这时才建得起来）
+    if let Err(e) = crate::susfsd::apply_saved_config() {
+        warn!("susfs apply on boot_completed failed: {e:#}");
+    }
+
     run_stage("boot-completed", ScriptWait::NoWait);
 }
 
