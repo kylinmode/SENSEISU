@@ -71,7 +71,7 @@ fun SenseiLocalFlashContent() {
             .padding(bottom = 120.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Card(shape = RoundedCornerShape(16.dp)) {
+        Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("本机刷入", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF1B2B44))
                 Text(
@@ -110,7 +110,7 @@ fun SenseiLocalFlashContent() {
         }
 
         if (log.isNotBlank()) {
-            Card(shape = RoundedCornerShape(16.dp)) {
+            Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
                 Column(Modifier.padding(16.dp)) {
                     Text("日志", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF1B2B44))
                     Spacer(Modifier.height(6.dp))

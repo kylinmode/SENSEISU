@@ -108,6 +108,7 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
     var showAdd by remember { mutableStateOf(false) }
     var confText by remember { mutableStateOf("") }
     var confExists by remember { mutableStateOf(true) }
+    var readFailed by remember { mutableStateOf(false) }
     var hiddenModules by remember { mutableStateOf<List<String>>(emptyList()) }
 
     fun reload() {
@@ -117,6 +118,7 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
                 withContext(Dispatchers.Main) {
                     confText = text
                     confExists = text.isNotBlank()
+                    readFailed = text.isBlank()
                 }
                 listOf(
                     execKsudOutputRaw("${ksudPath()} susfs version"),
@@ -202,7 +204,7 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
                 .padding(bottom = 120.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Card(shape = RoundedCornerShape(18.dp)) {
+            Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("运行状态", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                     Text(
@@ -219,7 +221,7 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
             }
 
             // 本地配置
-            Card(shape = RoundedCornerShape(18.dp)) {
+            Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("本地配置", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                     Text(
@@ -227,6 +229,13 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
                         fontSize = 11.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    if (readFailed) {
+                        Text(
+                            "读不到配置文件。如果它被 sus_path 隐藏了，先在反检测自查里取消隐藏 /data/ssu。",
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
                     if (confExists) {
                         Text(
                             confText.take(600),
@@ -275,7 +284,7 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
             }
 
             // 隐藏路径
-            Card(shape = RoundedCornerShape(18.dp)) {
+            Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(
                         Modifier.fillMaxWidth(),
@@ -316,7 +325,7 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
             }
 
             // uname
-            Card(shape = RoundedCornerShape(18.dp)) {
+            Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("内核版本伪装（uname）", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                     Text(
@@ -357,7 +366,7 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
             }
 
             // 开关
-            Card(shape = RoundedCornerShape(18.dp)) {
+            Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("开关", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
 
@@ -365,7 +374,7 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
                         label = "AVC 日志伪装",
                         desc = if (hasAvcFeature) null else "当前内核未启用该功能",
                         checked = avcSpoof && hasAvcFeature,
-                        enabled = hasAvcFeature && !busy,
+                        enabled = hasAvcFeature && !busy && !readFailed,
                     ) { on ->
                         avcSpoof = on
                         writeModel(paths, unameRelease, unameVersion, cmdline, avcSpoof, logEnabled, hideMnts)
@@ -376,7 +385,7 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
                         label = "SUSFS 内核日志",
                         desc = null,
                         checked = logEnabled,
-                        enabled = features.contains("CONFIG_KSU_SUSFS_ENABLE_LOG") && !busy,
+                        enabled = features.contains("CONFIG_KSU_SUSFS_ENABLE_LOG") && !busy && !readFailed,
                     ) { on ->
                         logEnabled = on
                         writeModel(paths, unameRelease, unameVersion, cmdline, avcSpoof, logEnabled, hideMnts)
@@ -387,7 +396,7 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
                         label = "对非 root 进程隐藏挂载",
                         desc = null,
                         checked = hideMnts,
-                        enabled = features.contains("CONFIG_KSU_SUSFS_SUS_MOUNT") && !busy,
+                        enabled = features.contains("CONFIG_KSU_SUSFS_SUS_MOUNT") && !busy && !readFailed,
                     ) { on ->
                         hideMnts = on
                         writeModel(paths, unameRelease, unameVersion, cmdline, avcSpoof, logEnabled, hideMnts)
@@ -397,7 +406,7 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
             }
 
             // 模块名隐藏
-            Card(shape = RoundedCornerShape(18.dp)) {
+            Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("内核模块名隐藏", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                     Text(
@@ -444,7 +453,7 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
             }
 
             // 游戏隐身预设
-            Card(shape = RoundedCornerShape(18.dp)) {
+            Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("游戏隐身预设", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                     Text(

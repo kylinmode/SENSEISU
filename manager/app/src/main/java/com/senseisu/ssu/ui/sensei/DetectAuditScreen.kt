@@ -34,46 +34,64 @@ data class AuditItem(
 private fun sh(cmd: String): String =
     runCatching { ShellUtils.fastCmd(cmd) }.getOrDefault("").trim()
 
+/** 一次 root shell 里跑完所有检查（每次 fastCmd 都要新建 shell，分开跑会非常慢） */
 private fun runAudit(): List<AuditItem> {
-    val items = mutableListOf<AuditItem>()
+    val checks = listOf(
+        "modules" to "grep -E 'kernelsu|susfs|magisk' /proc/modules || true",
+        "sysfs" to "ls /sys/module 2>/dev/null | grep -E 'kernelsu|susfs|magisk' || true",
+        "kallsyms" to "grep -c -E 'kernelsu|susfs' /proc/kallsyms 2>/dev/null | grep -v '^0$' || true",
+        "mounts" to "grep -E 'magisk|kernelsu|susfs|worker' /proc/mounts | head -3 || true",
+        "procs" to "for p in /proc/[0-9]*/cmdline; do tr '\\0' ' ' < \$p 2>/dev/null; echo; done | grep -E 'magisk|ksud|susfs|zygisk' | head -3 || true",
+        "props" to "for k in ro.debuggable ro.secure init.svc.zygiskd ro.boot.verifiedbootstate ro.boot.warranty_bit; do echo -n \"\$k=\"; getprop \$k; done",
+        "files" to "ls -d /sbin/su /system/bin/su /system/xbin/su /debug_ramdisk /data/adb/ksu /data/ssu 2>/dev/null || true",
+        "pkgs" to "pm list packages 2>/dev/null | grep -E 'magisk|kernelsu|senseisu|lsposed|apatch|zygisk' || true",
+        "selinux" to "getenforce 2>/dev/null || true",
+        "susfs" to "cat /proc/susfs_version 2>/dev/null || true",
+    )
 
-    fun add(title: String, cmd: String, dangerousIfContains: String? = null) {
-        val out = sh(cmd)
-        val leaked = if (dangerousIfContains == null) out.isNotBlank() else out.contains(dangerousIfContains)
-        items += AuditItem(title, out.ifBlank { "（无输出）" }.take(180), leaked)
+    val script = buildString {
+        checks.forEach { (k, c) -> appendLine("echo \"@@$k\"; $c") }
     }
 
-    // 1. 内核模块
-    add("模块表 /proc/modules", "grep -E 'kernelsu|susfs|magisk' /proc/modules || true")
-    add("sysfs /sys/module", "ls /sys/module 2>/dev/null | grep -E 'kernelsu|susfs|magisk' || true")
-    add("kallsyms 符号", "grep -c -E 'kernelsu|susfs' /proc/kallsyms 2>/dev/null | grep -v '^0$' || true")
+    val out = sh(script)
+    val sections = linkedMapOf<String, StringBuilder>()
+    var cur: String? = null
+    out.lines().forEach { line ->
+        if (line.startsWith("@@")) {
+            cur = line.removePrefix("@@").trim()
+            sections[cur!!] = StringBuilder()
+        } else if (cur != null) {
+            sections[cur]!!.appendLine(line)
+        }
+    }
 
-    // 2. 挂载
-    add("挂载表可疑项", "grep -E 'magisk|kernelsu|susfs|worker|overlay' /proc/mounts | head -5 || true")
+    val titles = mapOf(
+        "modules" to "模块表 /proc/modules",
+        "sysfs" to "sysfs /sys/module",
+        "kallsyms" to "kallsyms 符号",
+        "mounts" to "挂载表可疑项",
+        "procs" to "进程名可疑",
+        "props" to "系统属性",
+        "files" to "常见 root 文件",
+        "pkgs" to "管理器包名可见",
+        "selinux" to "SELinux 模式",
+        "susfs" to "SUSFS 已加载",
+    )
 
-    // 3. 进程
-    add("进程名可疑", "for p in /proc/[0-9]*/cmdline; do tr '\\0' ' ' < \$p 2>/dev/null; echo; done | grep -E 'magisk|ksud|susfs|zygisk' | head -5 || true")
-
-    // 4. 属性
-    val props = listOf(
-        "ro.debuggable", "ro.secure", "init.svc.zygiskd",
-        "persist.sys.zygisk", "ro.boot.verifiedbootstate", "ro.boot.warranty_bit"
-    ).joinToString("; ") { "echo -n \"$it=\"; getprop $it" }
-    add("系统属性", props)
-
-    // 5. 文件痕迹
-    add("常见 root 文件", "ls -d /sbin/su /system/bin/su /system/xbin/su /debug_ramdisk /data/adb/ksu /data/ssu 2>/dev/null || true")
-
-    // 6. 管理器包名
-    add("管理器包名可见", "pm list packages 2>/dev/null | grep -E 'magisk|kernelsu|senseisu|lsposed|apatch|zygisk' || true")
-
-    // 7. SELinux
-    add("SELinux 模式", "getenforce 2>/dev/null || true")
-
-    // 8. SUSFS 状态
-    add("SUSFS 已加载", "cat /proc/susfs_version 2>/dev/null || true")
-
-    return items
+    return checks.map { (k, _) ->
+        val text = sections[k]?.toString()?.trim().orEmpty()
+        val leaked = when (k) {
+            "props" -> text.lines().any { l ->
+                (l.startsWith("ro.debuggable=1")) ||
+                    (l.startsWith("ro.secure=0")) ||
+                    (l.startsWith("init.svc.zygiskd=") && !l.endsWith("="))
+            }
+            "selinux" -> text.contains("Permissive", true)
+            "susfs" -> text.isNotBlank()
+            else -> text.isNotBlank()
+        }
+        AuditItem(titles[k] ?: k, text.ifBlank { "（无输出）" }.take(180), leaked)
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -104,7 +122,8 @@ fun DetectAuditScreen(navigator: DestinationsNavigator) {
             val msg = withContext(Dispatchers.IO) {
                 val conf = buildString {
                     appendLine("# 反检测预设（由自查页生成）")
-                    appendLine("paths=/data/adb/modules|/data/adb/ksu/bin|/data/ssu|/debug_ramdisk|/data/local/tmp")
+                    // 注意：不能隐藏 /data/ssu，否则管理器自己读不到配置
+                    appendLine("paths=/data/adb/modules|/data/adb/ksu/bin|/debug_ramdisk|/data/local/tmp")
                     appendLine("uname_release=" + sh("uname -r"))
                     appendLine("uname_version=#1 SMP PREEMPT")
                     appendLine("cmdline=androidboot.verifiedbootstate=green androidboot.warranty_bit=0")
@@ -135,7 +154,11 @@ fun DetectAuditScreen(navigator: DestinationsNavigator) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
                     }
                 },
-                actions = { TextButton(onClick = { scan() }) { Text("重扫") } },
+                actions = {
+                    TextButton(onClick = { if (!busy) scan() }, enabled = !busy) {
+                        Text(if (busy) "扫描中…" else "重扫")
+                    }
+                },
             )
         }
     ) { padding ->
@@ -148,7 +171,7 @@ fun DetectAuditScreen(navigator: DestinationsNavigator) {
                 .padding(bottom = 120.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Card(shape = RoundedCornerShape(18.dp)) {
+            Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("模拟反作弊视角", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                     Text(
@@ -168,7 +191,7 @@ fun DetectAuditScreen(navigator: DestinationsNavigator) {
             }
 
             items.forEach { item ->
-                Card(shape = RoundedCornerShape(16.dp)) {
+                Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(

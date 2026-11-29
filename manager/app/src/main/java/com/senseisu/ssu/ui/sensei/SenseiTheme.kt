@@ -88,6 +88,7 @@ fun SenseiCard(
     val shape = RoundedCornerShape(radius)
     Column(
         modifier = modifier
+            .fillMaxWidth()
             .shadow(
                 elevation = 14.dp,
                 shape = shape,
