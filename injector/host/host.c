@@ -372,6 +372,52 @@ static jstring find_webview_url(JNIEnv *env, jobject view, int depth)
     return NULL;
 }
 
+/* 递归扫描 View 树里的文本（EditText / TextView），命中关键词返回 1 */
+static int find_keyword_in_text(JNIEnv *env, jobject view, const char *kw, int depth)
+{
+    if (!view || depth > 30) return 0;
+
+    jclass tv_cls = find_class(env, "android/widget/TextView");
+    if (tv_cls && (*env)->IsInstanceOf(env, view, tv_cls)) {
+        jclass cls = (*env)->GetObjectClass(env, view);
+        jmethodID get_text = cls ? (*env)->GetMethodID(env, cls, "getText",
+                                                       "()Ljava/lang/CharSequence;") : NULL;
+        if (get_text) {
+            jobject cs = (*env)->CallObjectMethod(env, view, get_text);
+            if (cs) {
+                jclass cs_cls = (*env)->GetObjectClass(env, cs);
+                jmethodID to_str = (*env)->GetMethodID(env, cs_cls, "toString",
+                                                       "()Ljava/lang/String;");
+                if (to_str) {
+                    jstring s = (jstring)(*env)->CallObjectMethod(env, cs, to_str);
+                    if (s) {
+                        const char *c = (*env)->GetStringUTFChars(env, s, NULL);
+                        int hit = c && strstr(c, kw) != NULL;
+                        if (c) (*env)->ReleaseStringUTFChars(env, s, c);
+                        if (hit) return 1;
+                    }
+                }
+            }
+        }
+        throw_clear(env);
+    }
+
+    jclass vg_cls = find_class(env, "android/view/ViewGroup");
+    if (vg_cls && (*env)->IsInstanceOf(env, view, vg_cls)) {
+        jmethodID count = (*env)->GetMethodID(env, vg_cls, "getChildCount", "()I");
+        jmethodID child = (*env)->GetMethodID(env, vg_cls, "getChildAt", "(I)Landroid/view/View;");
+        if (count && child) {
+            jint n = (*env)->CallIntMethod(env, view, count);
+            for (jint i = 0; i < n && i < 300; i++) {
+                jobject c = (*env)->CallObjectMethod(env, view, child, i);
+                if (find_keyword_in_text(env, c, kw, depth + 1)) return 1;
+            }
+        }
+        throw_clear(env);
+    }
+    return 0;
+}
+
 /* ---------------- 场景判定 ---------------- */
 
 /* 返回当前 resumed 的 Activity 类名；没有则返回 NULL */
@@ -493,6 +539,10 @@ static void *worker(void *arg)
                         const char *u = (*env)->GetStringUTFChars(env, url, NULL);
                         url_ok = u && strstr(u, g_url_keyword) != NULL;
                         if (u) (*env)->ReleaseStringUTFChars(env, url, u);
+                    }
+                    /* 拿不到 URL（非 WebView 应用）时，退化为扫描界面文本 */
+                    if (!url_ok) {
+                        url_ok = find_keyword_in_text(env, decor, g_url_keyword, 0);
                     }
                 }
             }
