@@ -18,6 +18,7 @@
 #include <linux/slab.h>
 #include <linux/uaccess.h>
 #include <linux/ptrace.h>
+#include <linux/task_work.h>
 #include <linux/delay.h>
 #include "uapi/supercall.h"
 #include "supercall/internal.h"
