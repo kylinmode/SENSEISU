@@ -34,9 +34,10 @@ data class AuditItem(
 
 /** 以管理器自身的应用身份执行（不经过 su）——普通 App 看到的就是这个结果 */
 private fun shAsApp(script: String): String = runCatching {
-    val pb = ProcessBuilder("/system/bin/sh", "-c", script)
+    val pb = ProcessBuilder("/system/bin/sh", "-s")
     pb.redirectErrorStream(true)
     val proc = pb.start()
+    proc.outputStream.use { it.write(script.toByteArray()); it.flush() }
     val out = proc.inputStream.bufferedReader().readText()
     proc.waitFor()
     out
@@ -64,7 +65,8 @@ private fun runAudit(): List<AuditItem> {
         checks.forEach { (k, c) -> appendLine("echo \"@@$k\"; $c") }
     }
 
-    // 关键：用「应用自身身份」跑，root/shell 对 sus_path 是豁免的，看到的不算数
+    // 关键：用「应用自身身份」跑，root/shell 对 sus_path 是豁免的，看到的不算数。
+    // 脚本走 stdin，不落盘（避免 /data/local/tmp 留下痕迹）
     val out = shAsApp(script)
     val sections = linkedMapOf<String, StringBuilder>()
     var cur: String? = null
@@ -223,6 +225,26 @@ fun DetectAuditScreen(navigator: DestinationsNavigator) {
                     }
                 }
             }
+
+            OutlinedButton(
+                onClick = {
+                    busy = true
+                    scope.launch {
+                        val r = withContext(Dispatchers.IO) {
+                            ShellUtils.fastCmd(
+                                "rm -rf /data/ssu /data/adb/ssu /data/local/tmp/ssu-audit.sh " +
+                                    "/data/local/tmp/ssu-* 2>/dev/null; echo done"
+                            )
+                        }
+                        busy = false
+                        snackbar.showSnackbar(if (r.contains("done")) "残留目录已清理" else r)
+                        scan()
+                    }
+                },
+                enabled = !busy,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("清理残留目录（/data/ssu 等）") }
 
             Button(
                 onClick = { harden() },

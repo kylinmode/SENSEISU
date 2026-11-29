@@ -350,15 +350,12 @@ struct SusCmdline {
 
 // 优先用管理器私有目录（其他应用看不到，只有管理器和 root 能读）
 const SUSFS_CONF_APP: &str = "/data/data/com.senseisu.ssu/files/susfs.conf";
-const SUSFS_CONF_PATH: &str = "/data/ssu/susfs.conf";
 const SUSFS_CONF_LEGACY: &str = "/data/adb/ssu/susfs.conf";
 
+/// 配置只放在管理器私有目录；旧位置（/data/ssu、/data/adb/ssu）仅用于一次性迁移，
+/// 迁完就删，不再创建它们（这些目录本身就是检测痕迹）。
 fn conf_path() -> &'static str {
-    if std::path::Path::new(SUSFS_CONF_APP).exists() {
-        SUSFS_CONF_APP
-    } else {
-        SUSFS_CONF_PATH
-    }
+    SUSFS_CONF_APP
 }
 
 /// 读取本地配置文件（key=value 逐行，支持 paths 多行用 | 连接）
@@ -366,11 +363,19 @@ fn read_conf() -> std::collections::BTreeMap<String, String> {
     let mut map = std::collections::BTreeMap::new();
     // 首次运行：把旧位置（/data/adb/ssu）的配置迁过来
     if !std::path::Path::new(conf_path()).exists() {
-        if let Ok(old) = std::fs::read_to_string(SUSFS_CONF_LEGACY) {
-            if let Some(dir) = std::path::Path::new(conf_path()).parent() {
-                std::fs::create_dir_all(dir).ok();
+        for old_path in ["/data/ssu/susfs.conf", SUSFS_CONF_LEGACY] {
+            if let Ok(old) = std::fs::read_to_string(old_path) {
+                if let Some(dir) = std::path::Path::new(conf_path()).parent() {
+                    std::fs::create_dir_all(dir).ok();
+                }
+                std::fs::write(conf_path(), &old).ok();
+                // 迁完立刻清掉旧痕迹
+                std::fs::remove_file(old_path).ok();
+                if let Some(d) = std::path::Path::new(old_path).parent() {
+                    std::fs::remove_dir(d).ok();
+                }
+                break;
             }
-            std::fs::write(conf_path(), &old).ok();
         }
     }
     let Ok(text) = std::fs::read_to_string(conf_path()) else { return map };

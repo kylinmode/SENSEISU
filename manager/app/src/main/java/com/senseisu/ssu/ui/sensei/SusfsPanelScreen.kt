@@ -50,7 +50,7 @@ private fun readConfText(ctx: android.content.Context): String {
         val legacy = ShellUtils.fastCmd("cat /data/ssu/susfs.conf 2>/dev/null")
         if (legacy.isNotBlank()) {
             f.writeText(legacy)
-            ShellUtils.fastCmd("rm -f /data/ssu/susfs.conf")
+            ShellUtils.fastCmd("rm -rf /data/ssu /data/adb/ssu")
             return legacy
         }
     }
