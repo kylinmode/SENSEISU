@@ -25,7 +25,7 @@ gh auth status >/dev/null 2>&1 || die "gh 未登录"
 # ── 1. 版本号 +256 并写回 ───────────────────────────────────
 VERFILE="$ROOT/version.txt"
 KVERFILE="$ROOT/kernel-version.txt"
-OLD_VER=$(cat "$VERFILE" 2>/dev/null || echo 10001)
+OLD_VER=$(cat "$VERFILE" 2>/dev/null || echo 10002)
 NEW_VER=$((OLD_VER + 256))
 echo "$NEW_VER" > "$VERFILE"
 export SSU_VERSION_CODE="$NEW_VER"

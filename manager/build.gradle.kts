@@ -53,11 +53,11 @@ fun getVersionCode(): Int {
     System.getenv("SSU_VERSION_CODE")?.toIntOrNull()?.let { return it }
     val vf = rootProject.file("../version.txt")
     if (vf.exists()) vf.readText().trim().toIntOrNull()?.let { return it }
-    return 10001
+    return 10002
 }
 
 fun getVersionName(): String {
-    // 版本名单独维护：version-name.txt（如 V1.0.1），与 versionCode 解耦
+    // 版本名单独维护：version-name.txt（如 V1.0.2），与 versionCode 解耦
     System.getenv("SSU_VERSION_NAME")?.takeIf { it.isNotBlank() }?.let { return it }
     val nf = rootProject.file("../version-name.txt")
     if (nf.exists()) nf.readText().trim().takeIf { it.isNotBlank() }?.let { return it }
