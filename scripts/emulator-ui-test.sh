@@ -37,6 +37,14 @@ if best:
 PY
 }
 
+# 依次尝试多个候选文本，命中一个就点
+tap_any() {
+  for t in "$@"; do
+    if tap_text "$t"; then return 0; fi
+  done
+  return 1
+}
+
 tap_text() {
   dump
   local xy
@@ -94,13 +102,13 @@ texts
 
 echo "=== 进入设置 ==="
 dismiss_anr
-tap_text "设置" || true
+tap_any "设置" "Settings" || true
 dismiss_anr
 shot 02-settings
 texts
 
 echo "=== SUSFS 面板 ==="
-if tap_text "SUSFS"; then
+if tap_any "SUSFS 面板" "SUSFS"; then
   shot 03-susfs-panel
   texts
   # 试着点「导出诊断文件」
@@ -111,7 +119,7 @@ if tap_text "SUSFS"; then
 fi
 
 echo "=== 寄生宿主 ==="
-if tap_text "寄生宿主"; then
+if tap_any "寄生宿主" "Host"; then
   shot 05-host
   texts
   if tap_text "选择宿主"; then
@@ -125,7 +133,7 @@ if tap_text "寄生宿主"; then
 fi
 
 echo "=== 返回首页 ==="
-tap_text "首页" || true
+tap_any "首页" "Home" || true
 shot 07-home-again
 
 echo "=== 结果 ==="
