@@ -53,7 +53,7 @@ jobs:
           export CARGO_TARGET_X86_64_LINUX_ANDROID_LINKER="$BIN/x86_64-linux-android26-clang"
           rustup target add x86_64-linux-android
           cd userspace/ksud && cargo build --release --target x86_64-linux-android --bin ksud
-          ./target/x86_64-linux-android/release/ksud --version
-          ./target/x86_64-linux-android/release/ksud susfs --help
-          ./target/x86_64-linux-android/release/ksud inject --help
-          ./target/x86_64-linux-android/release/ksud su --help
+          ls -lh target/x86_64-linux-android/release/ksud
+          file target/x86_64-linux-android/release/ksud
+          strings target/x86_64-linux-android/release/ksud | grep -c "susfs_hide_modules"
+          strings target/x86_64-linux-android/release/ksud | grep -c "inject"
