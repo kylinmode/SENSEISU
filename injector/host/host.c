@@ -36,25 +36,21 @@ static int g_enabled;
 static jobject g_view;
 static jobject g_decor;
 
-/* ---- JNI_GetCreatedJavaVMs 通过 dlopen 拿（避免链接 libnativehelper）---- */
+/* JNI_GetCreatedJavaVMs 只在构造函数里解析一次：那时加载器锁由本线程持有，递归 dlopen 安全 */
 #include <dlfcn.h>
-
 typedef jint (*ssu_get_vms_fn)(JavaVM **, jsize, jsize *);
+static ssu_get_vms_fn g_get_vms;
 
-static ssu_get_vms_fn ssu_get_vms(void)
+static void ssu_resolve_vms(void)
 {
-    static ssu_get_vms_fn fn;
-    static int tried;
-    if (!tried) {
-        tried = 1;
-        void *h = dlopen("libart.so", RTLD_NOW | RTLD_LOCAL);
-        if (h) fn = (ssu_get_vms_fn)dlsym(h, "JNI_GetCreatedJavaVMs");
-        if (!fn) {
-            h = dlopen("libnativehelper.so", RTLD_NOW | RTLD_LOCAL);
-            if (h) fn = (ssu_get_vms_fn)dlsym(h, "JNI_GetCreatedJavaVMs");
-        }
+    if (g_get_vms) return;
+    void *h = dlopen("libnativehelper.so", RTLD_NOW | RTLD_NOLOAD);
+    if (!h) h = dlopen("libnativehelper.so", RTLD_NOW | RTLD_LOCAL);
+    if (h) g_get_vms = (ssu_get_vms_fn)dlsym(h, "JNI_GetCreatedJavaVMs");
+    if (!g_get_vms) {
+        h = dlopen("libart.so", RTLD_NOW | RTLD_LOCAL);
+        if (h) g_get_vms = (ssu_get_vms_fn)dlsym(h, "JNI_GetCreatedJavaVMs");
     }
-    return fn;
 }
 
 /* ---------------- root 获取（SKRoot 式：进程内提权）---------------- */
@@ -436,8 +432,7 @@ static void *worker(void *arg)
         /* JVM 没创建好就别碰 JNI */
         JavaVM *vms[1] = {0};
         jsize n = 0;
-        ssu_get_vms_fn getvms = ssu_get_vms();
-        if (!getvms || getvms(vms, 1, &n) != JNI_OK || n == 0) {
+        if (!g_get_vms || g_get_vms(vms, 1, &n) != JNI_OK || n == 0) {
             if (boot_retry++ < 30) { sleep(1); continue; }
             /* 一直没 JVM（例如非 Java 进程），退出，别占资源 */
             break;
@@ -515,9 +510,27 @@ static void *worker(void *arg)
     return NULL;
 }
 
+/* /data/ssu/mode 里写 probe 时，只加载不打线程，用于排查卡启动 */
+static int ssu_probe_only(void)
+{
+    char buf[32] = {0};
+    FILE *f = fopen("/data/ssu/mode", "r");
+    if (!f) return 0;
+    size_t n = fread(buf, 1, sizeof(buf) - 1, f);
+    fclose(f);
+    if (n == 0) return 0;
+    return strstr(buf, "probe") != NULL;
+}
+
 __attribute__((constructor))
 static void ssu_host_init(void)
 {
+    __android_log_print(4, TAG, "loaded (pid=%d)", getpid());
+    if (ssu_probe_only()) {
+        __android_log_print(4, TAG, "probe mode: no worker started");
+        return;
+    }
+    ssu_resolve_vms();
     /* 只在宿主进程里跑：应用进程的 cmdline 里带包名，这里直接放行 */
     pthread_t t;
     if (pthread_create(&t, NULL, worker, NULL) == 0) {
