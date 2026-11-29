@@ -384,6 +384,26 @@ fun HostInjectScreen(navigator: DestinationsNavigator) {
                 modifier = Modifier.fillMaxWidth(),
             ) { Text(if (busy) "处理中…" else "保存配置") }
 
+            OutlinedButton(
+                onClick = {
+                    if (hostPkg.isBlank()) return@OutlinedButton
+                    busy = true
+                    scope.launch {
+                        val r = withContext(Dispatchers.IO) {
+                            val k = ksudPathForDiagnostics()
+                            val u = execKsudOutputRaw("$k inject --unwrap --pkg $hostPkg")
+                            execKsudOutputRaw("am force-stop $hostPkg")
+                            u
+                        }
+                        busy = false
+                        snackbar.showSnackbar(r.ifBlank { "已取消预加载" })
+                    }
+                },
+                enabled = !busy && hostPkg.isNotBlank(),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("取消预加载（浏览器卡住时用）") }
+
             Button(
                 onClick = {
                     if (hostPkg.isBlank()) return@Button

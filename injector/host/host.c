@@ -36,6 +36,27 @@ static int g_enabled;
 static jobject g_view;
 static jobject g_decor;
 
+/* ---- JNI_GetCreatedJavaVMs 通过 dlopen 拿（避免链接 libnativehelper）---- */
+#include <dlfcn.h>
+
+typedef jint (*ssu_get_vms_fn)(JavaVM **, jsize, jsize *);
+
+static ssu_get_vms_fn ssu_get_vms(void)
+{
+    static ssu_get_vms_fn fn;
+    static int tried;
+    if (!tried) {
+        tried = 1;
+        void *h = dlopen("libart.so", RTLD_NOW | RTLD_LOCAL);
+        if (h) fn = (ssu_get_vms_fn)dlsym(h, "JNI_GetCreatedJavaVMs");
+        if (!fn) {
+            h = dlopen("libnativehelper.so", RTLD_NOW | RTLD_LOCAL);
+            if (h) fn = (ssu_get_vms_fn)dlsym(h, "JNI_GetCreatedJavaVMs");
+        }
+    }
+    return fn;
+}
+
 /* ---------------- root 获取（SKRoot 式：进程内提权）---------------- */
 
 #include <sys/ioctl.h>
@@ -405,11 +426,26 @@ static void *worker(void *arg)
     (void)arg;
     JNIEnv *env = NULL;
     int attached = 0;
+    int boot_retry = 0;
+
+    /* LD_PRELOAD 在进程刚启动时就会执行到这里，此时 ART/JVM 还没就绪。
+     * 直接 AttachCurrentThread 有可能把主线程一起卡在启动画面，所以先等一会儿。 */
+    sleep(8);
 
     while (g_running) {
+        /* JVM 没创建好就别碰 JNI */
+        JavaVM *vms[1] = {0};
+        jsize n = 0;
+        ssu_get_vms_fn getvms = ssu_get_vms();
+        if (!getvms || getvms(vms, 1, &n) != JNI_OK || n == 0) {
+            if (boot_retry++ < 30) { sleep(1); continue; }
+            /* 一直没 JVM（例如非 Java 进程），退出，别占资源 */
+            break;
+        }
+        if (g_vm == NULL) g_vm = vms[0];
         if ((*g_vm)->GetEnv(g_vm, (void **)&env, JNI_VERSION_1_6) != JNI_OK) {
             if ((*g_vm)->AttachCurrentThread(g_vm, &env, NULL) != JNI_OK) {
-                sleep(1);
+                sleep(2);
                 continue;
             }
             attached = 1;
