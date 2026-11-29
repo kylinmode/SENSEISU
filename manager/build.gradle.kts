@@ -36,6 +36,7 @@ val androidCompileNdkVersion by extra(libs.versions.ndk.get())
 val androidSourceCompatibility = JavaVersion.VERSION_21
 val androidTargetCompatibility = JavaVersion.VERSION_21
 val managerVersionCode by extra(getVersionCode())
+val managerDriverVersion by extra(getDriverVersion())
 val managerVersionName by extra(getVersionName())
 
 fun getGitCommitCount(): Int {
@@ -54,6 +55,13 @@ fun getVersionCode(): Int {
     val vf = rootProject.file("../version.txt")
     if (vf.exists()) vf.readText().trim().toIntOrNull()?.let { return it }
     return 10002
+}
+
+fun getDriverVersion(): Int {
+    // 期望的内核驱动版本：根目录 kernel-version.txt
+    val kf = rootProject.file("../kernel-version.txt")
+    if (kf.exists()) kf.readText().trim().toIntOrNull()?.let { return it }
+    return 30257
 }
 
 fun getVersionName(): String {
@@ -78,6 +86,7 @@ subprojects {
                     targetSdk = androidTargetSdkVersion
                     versionCode = managerVersionCode
                     versionName = managerVersionName
+                    buildConfigField("int", "SSU_DRIVER_VERSION", managerDriverVersion.toString())
                 }
                 ndk {
                     abiFilters += listOf("arm64-v8a", "x86_64", "riscv64")

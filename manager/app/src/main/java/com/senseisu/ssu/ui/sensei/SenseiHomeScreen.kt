@@ -131,6 +131,8 @@ private data class KernelState(
     val mode: String = "LKM",
     /** AK3 刷入时写进 cmdline 的构建标记 */
     val buildStamp: String = "",
+    /** 当前内核驱动版本（Natives.version） */
+    val driverVersion: Int = 0,
 )
 
 /**
@@ -160,6 +162,7 @@ fun SenseiHomeScreen(navigator: DestinationsNavigator, bottomInnerPadding: Dp = 
                     ?.let { formatKernelBuild(it) }
                     ?.takeIf { it.isNotBlank() }
             }.getOrNull() ?: readKernelBuildStamp()
+            val driverVer = runCatching { com.senseisu.ssu.Natives.version }.getOrDefault(0)
             val driveMode = runCatching {
                 val v = com.senseisu.ssu.Natives.version
                 when {
@@ -169,7 +172,7 @@ fun SenseiHomeScreen(navigator: DestinationsNavigator, bottomInnerPadding: Dp = 
                     else -> "GKI"
                 }
             }.getOrDefault("OTHER")
-            KernelState(root, su, mods, susfs, loading = false, mode = driveMode, buildStamp = kernelBuild)
+            KernelState(root, su, mods, susfs, loading = false, mode = driveMode, buildStamp = kernelBuild, driverVersion = driverVer)
         }
     }
 
@@ -228,6 +231,32 @@ fun SenseiHomeScreen(navigator: DestinationsNavigator, bottomInnerPadding: Dp = 
             HeroArt(heroBitmap)
             WorkingStatusBar(state, onClick = { runCatching { navigator.navigate(InstallScreenDestination) } })
             UpdateBanner(state)
+
+            // 驱动版本与管理器期望不符时提示
+            val expected = com.senseisu.ssu.BuildConfig.SSU_DRIVER_VERSION
+            if (!state.loading && state.driverVersion > 0 && state.driverVersion != expected) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(Sensei.PinkWash)
+                        .padding(horizontal = 16.dp, vertical = 13.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        Icons.Filled.Warning,
+                        contentDescription = null,
+                        tint = Sensei.PinkDeep,
+                        modifier = Modifier.size(17.dp),
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        "驱动版本 ${state.driverVersion}，管理器需要 $expected · 请重刷内核驱动",
+                        fontSize = 12.sp,
+                        color = Sensei.PinkDeep,
+                    )
+                }
+            }
             SectionTitle("版本信息 / VERSION")
             InfoCard(
                 listOf(
