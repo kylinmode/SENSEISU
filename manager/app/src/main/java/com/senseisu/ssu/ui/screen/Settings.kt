@@ -712,6 +712,27 @@ private fun SecurityCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(8.dp))
+                    .clickable {
+                        navigator.navigate(
+                            com.ramcosta.composedestinations.generated.destinations.HostInjectScreenDestination
+                        )
+                    },
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                leadingContent = { Icon(Icons.Filled.Apps, null) },
+                headlineContent = {
+                    Text(
+                        text = "寄生宿主",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                },
+                supportingContent = { Text("选择宿主应用与激活画面，注入后在宿主内运行") }
+            )
+
+            ListItem(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(8.dp))
                     .clickable { navigator.navigate(AppProfileTemplateScreenDestination) },
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                 leadingContent = { Icon(Icons.Outlined.Fence, null) },

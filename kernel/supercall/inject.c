@@ -23,6 +23,13 @@
 #include "supercall/internal.h"
 #include "klog.h"
 
+/* 把结果写回调用者，失败只记日志（避免 -Wunused-result） */
+static void put_back(void __user *arg, void *cmd, size_t len)
+{
+	if (copy_to_user(arg, cmd, len))
+		pr_warn("ssu_inject: copy_to_user back failed\n");
+}
+
 /* 从 vpid 找到 task，并持有引用 */
 static struct task_struct *ksu_find_task(pid_t pid)
 {
@@ -69,7 +76,7 @@ static int do_read_proc_mem(void __user *arg)
 		if (task)
 			put_task_struct(task);
 		cmd.err = ret;
-		copy_to_user(arg, &cmd, sizeof(cmd));
+		put_back(arg, &cmd, sizeof(cmd));
 		return 0;
 	}
 
@@ -114,7 +121,7 @@ static int do_write_proc_mem(void __user *arg)
 		if (task)
 			put_task_struct(task);
 		cmd.err = ret;
-		copy_to_user(arg, &cmd, sizeof(cmd));
+		put_back(arg, &cmd, sizeof(cmd));
 		return 0;
 	}
 
@@ -219,7 +226,7 @@ int do_inject_lib(void __user *arg)
 		if (task)
 			put_task_struct(task);
 		cmd.err = ret;
-		copy_to_user(arg, &cmd, sizeof(cmd));
+		put_back(arg, &cmd, sizeof(cmd));
 		return 0;
 	}
 
@@ -248,7 +255,7 @@ int do_inject_lib(void __user *arg)
 		put_task_struct(task);
 		kfree(ctx);
 		cmd.err = ret;
-		copy_to_user(arg, &cmd, sizeof(cmd));
+		put_back(arg, &cmd, sizeof(cmd));
 		return 0;
 	}
 
