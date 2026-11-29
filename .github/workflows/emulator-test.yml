@@ -30,8 +30,8 @@ jobs:
           emulator-options: -no-window -no-audio -no-boot-anim -accel off -gpu swiftshader_indirect
           script: |
             set -x
-            pwd; ls -la
-            APK=$(find "$GITHUB_WORKSPACE" -maxdepth 3 -name '*.apk' | head -1)
+            echo "PWD=$(pwd)"; ls -la
+            APK=$(find /home/runner/work -maxdepth 5 -name '*.apk' 2>/dev/null | head -1)
             echo "APK=$APK"
             test -f "$APK"
             adb install -r -d "$APK" || adb install -r "$APK"
