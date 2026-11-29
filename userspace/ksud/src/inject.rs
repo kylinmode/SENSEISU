@@ -225,3 +225,28 @@ pub fn verify(pkg: Option<&str>, pid: Option<i32>, lib: &str) -> Result<()> {
     }
     Ok(())
 }
+
+
+/// 守护：目标进程重启/设备重启后自动重新注入（ptrace 版）
+pub fn watch_ptrace(pkg: &str, lib: &str, interval_secs: u64) -> Result<()> {
+    println!("watch(ptrace): {pkg} → {lib}，每 {interval_secs}s 检查");
+    let name = std::path::Path::new(lib)
+        .file_name()
+        .map(|s| s.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "libssu_host.so".to_string());
+
+    loop {
+        if let Ok(pid) = pid_of_package(pkg) {
+            let mapped = std::fs::read_to_string(format!("/proc/{pid}/maps"))
+                .map(|t| t.contains(&name))
+                .unwrap_or(false);
+            if !mapped {
+                match inject_ptrace(Some(pkg), Some(pid), lib, false) {
+                    Ok(()) => println!("injected into {pkg} (pid {pid})"),
+                    Err(e) => eprintln!("inject failed: {e:#}"),
+                }
+            }
+        }
+        std::thread::sleep(std::time::Duration::from_secs(interval_secs));
+    }
+}

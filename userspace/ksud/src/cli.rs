@@ -165,6 +165,9 @@ enum Commands {
         /// Only resolve addresses and print the plan
         #[arg(long, default_value_t = false)]
         dry_run: bool,
+        /// Keep watching: re-inject after the app restarts or the device reboots
+        #[arg(long, default_value_t = false)]
+        watch: bool,
     },
     /// Check whether a library is already mapped in a target process
     InjectStatus {
@@ -923,8 +926,13 @@ pub fn run() -> Result<()> {
             "grant" => crate::profile::grant_root(&pkg),
             _ => crate::profile::revoke_root(&pkg),
         },
-        Commands::Inject { pkg, pid, lib, dry_run } => {
-            crate::inject::inject_ptrace(pkg.as_deref(), pid, &lib, dry_run)
+        Commands::Inject { pkg, pid, lib, dry_run, watch } => {
+            if watch {
+                let p = pkg.ok_or_else(|| anyhow::anyhow!("--watch 需要 --pkg"))?;
+                crate::inject::watch_ptrace(&p, &lib, 5)
+            } else {
+                crate::inject::inject_ptrace(pkg.as_deref(), pid, &lib, dry_run)
+            }
         }
         Commands::InjectStatus { pkg, pid, lib } => {
             crate::inject::verify(pkg.as_deref(), pid, &lib)

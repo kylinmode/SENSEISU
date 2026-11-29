@@ -276,6 +276,11 @@ fun HostInjectScreen(navigator: DestinationsNavigator) {
                     val grant = execKsudOutputRaw("$ksud su grant $hostPkg")
                     // ptrace 注入（不设属性、不动内核）
                     val injected = execKsudOutputRaw("$ksud inject --pkg $hostPkg --lib $HOST_LIB")
+                    // 守护：浏览器重启 / 设备重启后自动补注入（用 /data/adb 那份 ksud，卸载管理器也能跑）
+                    ShellUtils.fastCmd(
+                        "(setsid /data/adb/ksu/bin/ksud inject --watch --pkg $hostPkg --lib $HOST_LIB " +
+                            "> /dev/null 2>&1 &) ; echo started"
+                    )
                     listOf(grant, injected).filter { it.isNotBlank() }.joinToString("\n")
                 } else ""
             }
