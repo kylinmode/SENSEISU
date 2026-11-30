@@ -118,16 +118,11 @@ if tap_any "SUSFS 面板" "SUSFS"; then
   sleep 1
 fi
 
-echo "=== 寄生宿主 ==="
-if tap_any "寄生宿主" "Host"; then
-  shot 05-host
+echo "=== 反检测自查 ==="
+if tap_any "反检测自查" "自查"; then
+  sleep 3
+  shot 05-audit
   texts
-  if tap_text "选择宿主"; then
-    shot 06-host-picker
-    texts
-    adb shell input keyevent KEYCODE_BACK
-    sleep 1
-  fi
   adb shell input keyevent KEYCODE_BACK
   sleep 1
 fi
