@@ -122,7 +122,7 @@ fun SenseiFlashScreen(onBack: () -> Unit = {}) {
         patchedFile = null
         log = log + "开始修补（应用内 ksud，无需 root）…"
         Thread {
-            val ksud = File(context.applicationInfo.nativeLibraryDir, "libssud.so")
+            val ksud = File(context.applicationInfo.nativeLibraryDir, "libksud.so")
             // 先写应用私有 cache（无需任何权限），成功后再发布到公共 Download
             val outDir = context.cacheDir
             val lines = mutableListOf<String>()
