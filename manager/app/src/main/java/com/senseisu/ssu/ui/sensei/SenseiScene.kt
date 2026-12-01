@@ -127,3 +127,22 @@ enum class SenseiScene(
 
 /** 偏好键：当前场景 id */
 const val SENSEI_SCENE_KEY = "sensei_scene"
+
+/** 全局场景状态：可被 Compose 观察，改动后界面立刻重组。 */
+object SenseiSceneState {
+    private val _current = androidx.compose.runtime.mutableStateOf(SenseiScene.MILLENNIUM)
+
+    val current: SenseiScene get() = _current.value
+
+    fun init(id: String?) {
+        _current.value = SenseiScene.byId(id)
+    }
+
+    fun select(ctx: android.content.Context, scene: SenseiScene) {
+        _current.value = scene
+        ctx.getSharedPreferences("settings", android.content.Context.MODE_PRIVATE)
+            .edit()
+            .putString(SENSEI_SCENE_KEY, scene.id)
+            .apply()
+    }
+}

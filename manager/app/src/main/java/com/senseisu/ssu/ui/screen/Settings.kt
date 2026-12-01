@@ -335,10 +335,7 @@ private fun KernelFeaturesCard(
                                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                                     modifier = Modifier.clickable {
                                         sceneId = sc.id
-                                        ctxScene.getSharedPreferences("settings", Context.MODE_PRIVATE)
-                                            .edit()
-                                            .putString(com.senseisu.ssu.ui.sensei.SENSEI_SCENE_KEY, sc.id)
-                                            .apply()
+                                        com.senseisu.ssu.ui.sensei.SenseiSceneState.select(ctxScene, sc)
                                         showScenePicker = false
                                     },
                                 )

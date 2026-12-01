@@ -261,6 +261,12 @@ class MainActivity : FragmentActivity() {
         if(intent != null)
             handleIntent(intent)
 
+        // 把已保存的场景灌进全局状态，否则重启后又回到默认配色
+        com.senseisu.ssu.ui.sensei.SenseiSceneState.init(
+            getSharedPreferences("settings", MODE_PRIVATE)
+                .getString(com.senseisu.ssu.ui.sensei.SENSEI_SCENE_KEY, null)
+        )
+
         setContent { Box(modifier = Modifier.fillMaxSize()) {
             KernelSUTheme(amoledMode = amoledModeState.value) {
                 // 冷启动动画：logo 淡入放大 + 底部一行签语，约 1.3 秒后淡出

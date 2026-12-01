@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -147,16 +148,8 @@ fun SenseiHomeScreen(navigator: DestinationsNavigator, bottomInnerPadding: Dp = 
     var muse by remember { mutableStateOf<String?>(null) }
 
     val ctxApp = androidx.compose.ui.platform.LocalContext.current
+    val notice = rememberSenseiNoticeState()
     LaunchedEffect(Unit) {
-        // 成就：启动判定 + 首次解锁提示
-        val fresh = runCatching { SenseiAchievement.onLaunch(ctxApp) }.getOrDefault(emptyList())
-        fresh.forEach { a ->
-            android.widget.Toast.makeText(
-                ctxApp,
-                "成就解锁 · ${a.title}\n${a.toast}",
-                android.widget.Toast.LENGTH_LONG,
-            ).show()
-        }
         seccomp = withContext(Dispatchers.IO) { readSeccomp() }
         state = withContext(Dispatchers.IO) {
             val root = runCatching { rootAvailable() }.getOrDefault(false)
@@ -200,6 +193,15 @@ fun SenseiHomeScreen(navigator: DestinationsNavigator, bottomInnerPadding: Dp = 
                 context.assets.open("sensei/students/%02d.webp".format(index))
                     .use { BitmapFactory.decodeStream(it) }
             }.getOrNull()
+        }
+    }
+
+    // 成就检查放在头像加载之后，这样提示能带上学生立绘
+    LaunchedEffect(studentBitmaps) {
+        if (studentBitmaps.isEmpty()) return@LaunchedEffect
+        val fresh = runCatching { SenseiAchievement.onLaunch(ctxApp) }.getOrDefault(emptyList())
+        fresh.forEach { a ->
+            notice.show("成就解锁 · ${a.title}\n${a.toast}", studentBitmaps)
         }
     }
 
@@ -320,6 +322,14 @@ fun SenseiHomeScreen(navigator: DestinationsNavigator, bottomInnerPadding: Dp = 
             RosterCard(studentBitmaps) { muse = it }
             Footer()
         }
+        // 界面内通知浮层，替代系统 Toast
+        SenseiNoticeHost(
+            state = notice,
+            modifier = Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(top = 8.dp),
+        )
         SenseiMuseFullscreen(name = muse) { muse = null }
     }
 }
