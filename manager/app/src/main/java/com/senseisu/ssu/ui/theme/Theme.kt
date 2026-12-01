@@ -82,11 +82,15 @@ fun KernelSUTheme(
         darkMode = darkTheme
     )
 
-    // SSU 色板：跟随系统深浅，Sensei 页面据此换成夜间描图纸
+    // SSU 色板：深色用夜间描图纸；浅色按用户选的场景取对应配色
+    val sceneId = androidx.compose.ui.platform.LocalContext.current
+        .getSharedPreferences("settings", android.content.Context.MODE_PRIVATE)
+        .getString(com.senseisu.ssu.ui.sensei.SENSEI_SCENE_KEY, null)
+    val scene = com.senseisu.ssu.ui.sensei.SenseiScene.byId(sceneId)
     androidx.compose.runtime.CompositionLocalProvider(
         com.senseisu.ssu.ui.sensei.LocalSenseiPalette provides
             if (darkTheme) com.senseisu.ssu.ui.sensei.DarkSenseiPalette
-            else com.senseisu.ssu.ui.sensei.LightSenseiPalette
+            else scene.palette
     ) {
         MaterialTheme(
             colorScheme = colorScheme.sensei(darkTheme),

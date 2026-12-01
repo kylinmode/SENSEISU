@@ -301,6 +301,56 @@ private fun KernelFeaturesCard(
             modifier = Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
+            // 界面场景：只换配色，不动布局
+            val ctxScene = LocalContext.current
+            var sceneId by rememberSaveable {
+                mutableStateOf(
+                    ctxScene.getSharedPreferences("settings", Context.MODE_PRIVATE)
+                        .getString(com.senseisu.ssu.ui.sensei.SENSEI_SCENE_KEY, null)
+                )
+            }
+            var showScenePicker by remember { mutableStateOf(false) }
+            ListItem(
+                headlineContent = { Text("界面场景") },
+                supportingContent = {
+                    Text(com.senseisu.ssu.ui.sensei.SenseiScene.byId(sceneId).label)
+                },
+                trailingContent = { Text("切换", fontSize = 12.sp) },
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable { showScenePicker = true },
+            )
+            if (showScenePicker) {
+                AlertDialog(
+                    onDismissRequest = { showScenePicker = false },
+                    title = { Text("界面场景") },
+                    text = {
+                        Column {
+                            com.senseisu.ssu.ui.sensei.SenseiScene.entries.forEach { sc ->
+                                ListItem(
+                                    headlineContent = { Text(sc.label) },
+                                    supportingContent = { Text(sc.en, fontSize = 10.sp) },
+                                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                                    modifier = Modifier.clickable {
+                                        sceneId = sc.id
+                                        ctxScene.getSharedPreferences("settings", Context.MODE_PRIVATE)
+                                            .edit()
+                                            .putString(com.senseisu.ssu.ui.sensei.SENSEI_SCENE_KEY, sc.id)
+                                            .apply()
+                                        showScenePicker = false
+                                    },
+                                )
+                            }
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(onClick = { showScenePicker = false }) { Text("关闭") }
+                    },
+                )
+            }
+
             var umountChecked by rememberSaveable {
                 mutableStateOf(Natives.isDefaultUmountModules())
             }

@@ -146,7 +146,17 @@ fun SenseiHomeScreen(navigator: DestinationsNavigator, bottomInnerPadding: Dp = 
     var seccomp by remember { mutableStateOf("—") }
     var muse by remember { mutableStateOf<String?>(null) }
 
+    val ctxApp = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(Unit) {
+        // 成就：启动判定 + 首次解锁提示
+        val fresh = runCatching { SenseiAchievement.onLaunch(ctxApp) }.getOrDefault(emptyList())
+        fresh.forEach { a ->
+            android.widget.Toast.makeText(
+                ctxApp,
+                "成就解锁 · ${a.title}\n${a.toast}",
+                android.widget.Toast.LENGTH_LONG,
+            ).show()
+        }
         seccomp = withContext(Dispatchers.IO) { readSeccomp() }
         state = withContext(Dispatchers.IO) {
             val root = runCatching { rootAvailable() }.getOrDefault(false)

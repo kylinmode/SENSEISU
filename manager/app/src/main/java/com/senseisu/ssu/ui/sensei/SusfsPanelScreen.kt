@@ -352,7 +352,7 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
                                 IconButton(onClick = {
                                     paths = paths - p
                                     setKey(ctx, "paths", paths.joinToString("|"))
-                                    applyNode("susfs_path", "del $p", "取消隐藏 $p")
+                                    applyNode("susfs_path", "del $p", SenseiVoice.wrap("show", "已取消隐藏 $p"))
                                 }) {
                                     Icon(Icons.Filled.Close, contentDescription = "移除", modifier = Modifier.size(16.dp))
                                 }
@@ -422,7 +422,7 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
                         enabled = hasAvcFeature && !busy && !readFailed,
                     ) { on ->
                         avcSpoof = on
-                        applyNode("susfs_avc_spoof", if (on) "1" else "0", "AVC 伪装")
+                        applyNode("susfs_avc_spoof", if (on) "1" else "0", SenseiVoice.wrap("success", "AVC 伪装已${if (on) "开启" else "关闭"}"))
                         setKey(ctx, "avc_log_spoof", on.toString())
                     }
 
@@ -433,7 +433,7 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
                         enabled = features.contains("CONFIG_KSU_SUSFS_ENABLE_LOG") && !busy && !readFailed,
                     ) { on ->
                         logEnabled = on
-                        applyNode("susfs_enable_log", if (on) "1" else "0", "内核日志")
+                        applyNode("susfs_enable_log", if (on) "1" else "0", SenseiVoice.wrap("success", "内核日志已${if (on) "开启" else "关闭"}"))
                         setKey(ctx, "log_enabled", on.toString())
                     }
 
@@ -444,7 +444,7 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
                         enabled = features.contains("CONFIG_KSU_SUSFS_SUS_MOUNT") && !busy && !readFailed,
                     ) { on ->
                         hideMnts = on
-                        applyNode("susfs_hide_mounts", if (on) "1" else "0", "挂载隐藏")
+                        applyNode("susfs_hide_mounts", if (on) "1" else "0", SenseiVoice.wrap("success", "挂载隐藏已${if (on) "开启" else "关闭"}"))
                         setKey(ctx, "hide_sus_mnts", on.toString())
                     }
                 }
@@ -503,11 +503,11 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
                 kstats = kstats,
                 redirects = redirects,
                 busy = busy,
-                onAddMap = { v -> susMaps = susMaps + v; exec("已添加：$v", "susfs add-map $v") },
+                onAddMap = { v -> susMaps = susMaps + v; exec(SenseiVoice.wrap("hide", "已添加：$v"), "susfs add-map $v") },
                 onRemoveMap = { v -> susMaps = susMaps - v; exec("已移除", "susfs remove-map $v") },
-                onAddKstat = { t, r -> kstats = kstats + "$t>$r"; exec("已伪装：$t", "susfs add-kstat $t $r") },
+                onAddKstat = { t, r -> kstats = kstats + "$t>$r"; exec(SenseiVoice.wrap("success", "已伪装：$t"), "susfs add-kstat $t $r") },
                 onRemoveKstat = { t -> kstats = kstats.filterNot { it.startsWith("$t>") }; exec("已移除", "susfs remove-kstat $t") },
-                onAddRedirect = { t, r -> redirects = redirects + "$t>$r"; exec("已重定向：$t", "susfs add-redirect $t $r") },
+                onAddRedirect = { t, r -> redirects = redirects + "$t>$r"; exec(SenseiVoice.wrap("success", "已重定向：$t"), "susfs add-redirect $t $r") },
                 onRemoveRedirect = { t -> redirects = redirects.filterNot { it.startsWith("$t>") }; exec("已移除", "susfs remove-redirect $t") },
             )
 
@@ -633,7 +633,7 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
                         showAdd = false
                         paths = (paths + p).distinct()
                         setKey(ctx, "paths", paths.joinToString("|"))
-                        applyNode("susfs_path", "add $p", "隐藏 $p")
+                        applyNode("susfs_path", "add $p", SenseiVoice.wrap("hide", "已隐藏 $p"))
                     }
                 }) { Text("添加") }
             },
