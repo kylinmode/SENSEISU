@@ -428,9 +428,22 @@ class MainActivity : FragmentActivity() {
                         }
 
                         Scaffold(
+                            // 透明，让下面统一的 SSU 渐变底透出来；页面自己的 SenseiBackground 再覆盖一层
+                            containerColor = androidx.compose.ui.graphics.Color.Transparent,
                             contentWindowInsets = WindowInsets(0, 0, 0, 0)
                         ) { innerPadding ->
-                            Box(modifier = Modifier.fillMaxSize()) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(
+                                        run {
+                                            val pal = com.senseisu.ssu.ui.sensei.currentSenseiPalette()
+                                            androidx.compose.ui.graphics.Brush.verticalGradient(
+                                                listOf(pal.paperTop, pal.paperBottom)
+                                            )
+                                        }
+                                    )
+                            ) {
                                 CompositionLocalProvider(
                                     LocalSnackbarHost provides snackBarHostState,
                                     LocalScrollState provides ScrollState(

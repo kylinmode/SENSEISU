@@ -73,15 +73,15 @@ fun SenseiLocalFlashContent() {
     ) {
         Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("本机刷入", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF1B2B44))
+                Text("本机刷入", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = Sensei.Ink)
                 Text(
                     "选一个已修补好的 boot / init_boot 镜像，直接用 root 写入当前设备分区。\n" +
                         "前提：设备已有 root（本 App 驱动或其他管理器均可）。",
                     fontSize = 13.sp,
-                    color = Color(0xFF5B6B80),
+                    color = Sensei.InkSoft,
                 )
                 imgName?.let {
-                    Text("已选：$it", fontSize = 12.sp, color = Color(0xFF2F6FD0))
+                    Text("已选：$it", fontSize = 12.sp, color = Sensei.SkyDeep)
                 }
                 Button(
                     onClick = { picker.launch(arrayOf("*/*")) },
@@ -112,9 +112,9 @@ fun SenseiLocalFlashContent() {
         if (log.isNotBlank()) {
             Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
                 Column(Modifier.padding(16.dp)) {
-                    Text("日志", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF1B2B44))
+                    Text("日志", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Sensei.Ink)
                     Spacer(Modifier.height(6.dp))
-                    Text(log, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Color(0xFF33414F))
+                    Text(log, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Sensei.Ink)
                 }
             }
         }
@@ -122,7 +122,7 @@ fun SenseiLocalFlashContent() {
         Text(
             "提示：刷错分区会导致无法开机，刷之前请备份原厂镜像。",
             fontSize = 12.sp,
-            color = Color(0xFF8A97A8),
+            color = Sensei.InkFaint,
         )
     }
 }

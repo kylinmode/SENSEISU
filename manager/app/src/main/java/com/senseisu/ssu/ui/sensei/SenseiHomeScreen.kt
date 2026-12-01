@@ -178,19 +178,23 @@ fun SenseiHomeScreen(navigator: DestinationsNavigator, bottomInnerPadding: Dp = 
 
     val heroBitmap = remember {
         runCatching {
+            context.assets.open("sensei/hero.webp").use { BitmapFactory.decodeStream(it) }
+        }.getOrNull() ?: runCatching {
+            // 兼容旧包：万一 webp 没打进包，退回 png
             context.assets.open("sensei/hero.png").use { BitmapFactory.decodeStream(it) }
         }.getOrNull()
     }
     val studentBitmaps = remember {
         List(roster.size) { index ->
             runCatching {
-                context.assets.open("sensei/students/%02d.png".format(index))
+                context.assets.open("sensei/students/%02d.webp".format(index))
                     .use { BitmapFactory.decodeStream(it) }
             }.getOrNull()
         }
     }
 
     SenseiBackground {
+        val pal = currentSenseiPalette()
         if (heroBitmap != null) {
             Image(
                 bitmap = heroBitmap.asImageBitmap(),
@@ -198,16 +202,16 @@ fun SenseiHomeScreen(navigator: DestinationsNavigator, bottomInnerPadding: Dp = 
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .fillMaxSize()
-                    .alpha(0.28f),
+                    .alpha(if (pal.isDark) 0.14f else 0.28f),
             )
             Box(
                 Modifier
                     .fillMaxSize()
                     .background(
                         Brush.verticalGradient(
-                            0f to Color(0xCCF2FAFF),
-                            0.45f to Color(0xD9EAF5FF),
-                            1f to Color(0xF2E2F1FE),
+                            0f to pal.paperTop.copy(alpha = if (pal.isDark) 0.90f else 0.80f),
+                            0.45f to pal.paperTop.copy(alpha = if (pal.isDark) 0.93f else 0.85f),
+                            1f to pal.paperBottom.copy(alpha = if (pal.isDark) 0.98f else 0.95f),
                         )
                     )
             )
@@ -239,21 +243,21 @@ fun SenseiHomeScreen(navigator: DestinationsNavigator, bottomInnerPadding: Dp = 
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(20.dp))
-                        .background(Sensei.PinkWash)
+                        .background(Sensei.Amber.copy(alpha = 0.16f))
                         .padding(horizontal = 16.dp, vertical = 13.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
                         Icons.Filled.Warning,
                         contentDescription = null,
-                        tint = Sensei.PinkDeep,
+                        tint = Sensei.Amber,
                         modifier = Modifier.size(17.dp),
                     )
                     Spacer(Modifier.width(10.dp))
                     Text(
                         "驱动版本 ${state.driverVersion}，管理器需要 $expected · 请重刷内核驱动",
                         fontSize = 12.sp,
-                        color = Sensei.PinkDeep,
+                        color = Sensei.Amber,
                     )
                 }
             }
@@ -380,12 +384,13 @@ private fun IconAction(icon: androidx.compose.ui.graphics.vector.ImageVector, on
 
 @Composable
 private fun HeroArt(hero: android.graphics.Bitmap?) {
+    val pal = currentSenseiPalette()
     Box(
         Modifier
             .fillMaxWidth()
-            .height(210.dp)
-            .clip(RoundedCornerShape(24.dp))
-            .background(Sensei.PaperTop),
+            .height(186.dp)
+            .clip(RoundedCornerShape(SenseiRadius))
+            .background(pal.paperTop),
     ) {
         if (hero != null) {
             Image(
@@ -396,17 +401,17 @@ private fun HeroArt(hero: android.graphics.Bitmap?) {
                 modifier = Modifier.fillMaxSize(),
             )
         } else {
-            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Sensei.PaperTop, Sensei.PaperBottom))))
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(pal.paperTop, pal.paperBottom))))
         }
-        // 底部渐白，和下一张卡片自然衔接
+        // 底部渐隐，和下一张卡片自然衔接（深色下渐隐到深底，不是白块）
         Box(
             Modifier
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        0.62f to Color.Transparent,
-                        0.88f to Color(0x66FFFFFF),
-                        1f to Color.White.copy(alpha = 0.92f),
+                        0.60f to Color.Transparent,
+                        0.88f to pal.paperTop.copy(alpha = 0.55f),
+                        1f to pal.paperTop.copy(alpha = 0.94f),
                     )
                 )
         )

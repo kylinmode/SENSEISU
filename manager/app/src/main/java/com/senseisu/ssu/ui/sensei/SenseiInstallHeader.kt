@@ -49,7 +49,7 @@ fun SenseiInstallHeader(
                 Icon(
                     Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = "返回",
-                    tint = Color(0xFF1B2B44),
+                    tint = Sensei.Ink,
                 )
             }
             Column {
@@ -57,9 +57,9 @@ fun SenseiInstallHeader(
                     "SENSEI / INSTALL",
                     fontSize = 9.sp,
                     letterSpacing = 2.sp,
-                    color = Color(0xFF9DB2C6),
+                    color = Sensei.InkFaint,
                 )
-                Text("安装", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF1B2B44))
+                Text("安装", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = Sensei.Ink)
             }
         }
 
@@ -90,7 +90,7 @@ private fun PillTabs(selected: Int, onSelect: (Int) -> Unit) {
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(50))
-            .background(Color(0xFFE3EEFB))
+            .background(Sensei.SkySoft)
             .padding(pad)
     ) {
         // 滑动底块
@@ -120,7 +120,7 @@ private fun PillTabs(selected: Int, onSelect: (Int) -> Unit) {
                         label,
                         fontSize = 14.sp,
                         fontWeight = if (selected == index) FontWeight.SemiBold else FontWeight.Normal,
-                        color = if (selected == index) Color(0xFF1B2B44) else Color(0xFF5B6B80),
+                        color = if (selected == index) Sensei.Ink else Sensei.InkSoft,
                     )
                 }
             }

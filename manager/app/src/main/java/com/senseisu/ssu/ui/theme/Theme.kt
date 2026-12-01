@@ -82,12 +82,19 @@ fun KernelSUTheme(
         darkMode = darkTheme
     )
 
-    MaterialTheme(
-        colorScheme = colorScheme.sensei(darkTheme),
-        shapes = SenseiShapes,
-        typography = Typography,
-        content = content
-    )
+    // SSU 色板：跟随系统深浅，Sensei 页面据此换成夜间描图纸
+    androidx.compose.runtime.CompositionLocalProvider(
+        com.senseisu.ssu.ui.sensei.LocalSenseiPalette provides
+            if (darkTheme) com.senseisu.ssu.ui.sensei.DarkSenseiPalette
+            else com.senseisu.ssu.ui.sensei.LightSenseiPalette
+    ) {
+        MaterialTheme(
+            colorScheme = colorScheme.sensei(darkTheme),
+            shapes = SenseiShapes,
+            typography = Typography,
+            content = content
+        )
+    }
 }
 
 @Composable

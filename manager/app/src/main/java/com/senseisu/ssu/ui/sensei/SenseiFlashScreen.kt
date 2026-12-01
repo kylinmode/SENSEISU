@@ -267,7 +267,7 @@ fun SenseiFlashScreen(onBack: () -> Unit = {}) {
                         log.takeLast(60).forEach { line ->
                             Text(
                                 line,
-                                color = if (line.contains("!!") || line.contains("失败")) Sensei.PinkDeep else Sensei.InkSoft,
+                                color = if (line.contains("!!") || line.contains("失败")) Sensei.Danger else Sensei.InkSoft,
                                 fontSize = 10.sp,
                                 fontFamily = FontFamily.Monospace,
                             )

@@ -208,9 +208,13 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
     LaunchedEffect(Unit) { reload() }
 
     Scaffold(
-        snackbarHost = { SnackbarHost(snackbar) { Snackbar(it, shape = RoundedCornerShape(14.dp)) } },
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+        snackbarHost = { SnackbarHost(snackbar) { Snackbar(it, shape = RoundedCornerShape(SenseiRadiusInner)) } },
         topBar = {
             TopAppBar(
+                colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
+                    containerColor = androidx.compose.ui.graphics.Color.Transparent
+                ),
                 title = { Text("SUSFS 面板", fontWeight = FontWeight.SemiBold) },
                 navigationIcon = {
                     IconButton(onClick = { navigator.navigateUp() }) {
@@ -232,7 +236,7 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
                 .padding(bottom = 120.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
+            Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(SenseiRadius)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("运行状态", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                     Text(
@@ -249,7 +253,7 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
             }
 
             // 本地配置
-            Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
+            Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(SenseiRadius)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("本地配置", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                     Text(
@@ -285,14 +289,14 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
                                     snackbar.showSnackbar(out.ifBlank { "已按本地配置下发" })
                                 }
                             },
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(SenseiRadiusInner),
                         ) { Text("按本地配置下发") }
                     }
                 }
             }
 
             // 隐藏路径
-            Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
+            Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(SenseiRadius)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(
                         Modifier.fillMaxWidth(),
@@ -333,7 +337,7 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
             }
 
             // uname
-            Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
+            Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(SenseiRadius)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("内核版本伪装（uname）", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                     Text(
@@ -356,12 +360,12 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
                                 setKey(ctx, "uname_release", unameRelease)
                                 setKey(ctx, "uname_version", unameVersion)
                                 exec("uname 已更新", "susfs apply")
-                            }, shape = RoundedCornerShape(12.dp)) { Text("保存并应用") }
-                            OutlinedButton(onClick = { editing = false }, shape = RoundedCornerShape(12.dp)) { Text("取消") }
+                            }, shape = RoundedCornerShape(SenseiRadiusInner)) { Text("保存并应用") }
+                            OutlinedButton(onClick = { editing = false }, shape = RoundedCornerShape(SenseiRadiusInner)) { Text("取消") }
                         }
                     } else {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(onClick = { editing = true }, shape = RoundedCornerShape(12.dp)) { Text("编辑") }
+                            Button(onClick = { editing = true }, shape = RoundedCornerShape(SenseiRadiusInner)) { Text("编辑") }
                             OutlinedButton(onClick = {
                                 val real = runCatching { ShellUtils.fastCmd("uname -r") }.getOrDefault("").trim()
                                 unameRelease = real.ifBlank { "6.6.89-android15" }
@@ -369,14 +373,14 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
                                 setKey(ctx, "uname_release", unameRelease)
                                 setKey(ctx, "uname_version", unameVersion)
                                 exec("uname 已更新", "susfs apply")
-                            }, shape = RoundedCornerShape(12.dp)) { Text("用当前版本号") }
+                            }, shape = RoundedCornerShape(SenseiRadiusInner)) { Text("用当前版本号") }
                         }
                     }
                 }
             }
 
             // 开关
-            Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
+            Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(SenseiRadius)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("开关", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
 
@@ -416,7 +420,7 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
             }
 
             // 模块名隐藏
-            Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
+            Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(SenseiRadius)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("内核模块名隐藏", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                     Text(
@@ -440,7 +444,7 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
                                     snackbar.showSnackbar(out.ifBlank { "已隐藏模块名" })
                                 }
                             },
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(SenseiRadiusInner),
                             enabled = !busy && !hideModulesUnsupported,
                         ) { Text("隐藏 kernelsu / susfs") }
                         OutlinedButton(
@@ -455,7 +459,7 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
                                     snackbar.showSnackbar(out.ifBlank { "已恢复显示" })
                                 }
                             },
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(SenseiRadiusInner),
                             enabled = !busy,
                         ) { Text("恢复显示") }
                     }
@@ -463,7 +467,7 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
             }
 
             // 游戏隐身预设
-            Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
+            Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(SenseiRadius)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("游戏隐身预设", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                     Text(
@@ -497,7 +501,7 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
                                 snackbar.showSnackbar(out.ifBlank { "隐身预设已应用" })
                             }
                         },
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(SenseiRadiusInner),
                         enabled = !busy,
                         modifier = Modifier.fillMaxWidth(),
                     ) { Text("一键应用隐身预设") }
@@ -518,7 +522,7 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
                     }
                 },
                 enabled = !busy,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(SenseiRadiusInner),
                 modifier = Modifier.fillMaxWidth(),
             ) { Text(if (busy) "执行中…" else "重新应用全部配置") }
 
@@ -552,7 +556,7 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
                     }
                 },
                 enabled = !busy,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(SenseiRadiusInner),
                 modifier = Modifier.fillMaxWidth(),
             ) { Text("导出诊断文件") }
 

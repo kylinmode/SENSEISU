@@ -117,10 +117,11 @@ fun SenseiMuseFullscreen(name: String?, onDismiss: () -> Unit) {
     ) {
         val bmp = name?.let { loadMuse(it) }
         val (cn, en) = museLabel(name ?: "")
+        val pal = currentSenseiPalette()
         Box(
             Modifier
                 .fillMaxSize()
-                .background(Brush.verticalGradient(listOf(Color(0xF2EAF5FF), Color(0xFFCFE6FB))))
+                .background(Brush.verticalGradient(listOf(pal.paperTop, pal.paperBottom)))
                 .clickable(onClick = onDismiss),
             contentAlignment = Alignment.Center,
         ) {
