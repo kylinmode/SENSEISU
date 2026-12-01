@@ -73,7 +73,7 @@ static int get_sid()
 	}
 	pr_info("avc_spoof/get_sid: su_sid: %u\n", su_sid);
 
-	err = ksu_security_secctx_to_secid("u:r:untrusted_app:s0:c512,c768", strlen("u:r:untrusted_app:s0:c512,c768"), &priv_app_sid);
+	err = ksu_security_secctx_to_secid("u:r:priv_app:s0:c512,c768", strlen("u:r:priv_app:s0:c512,c768"), &priv_app_sid);
 	if (err) {
 		pr_info("avc_spoof/get_sid: priv_app_sid not found!\n");
 		return -1;
