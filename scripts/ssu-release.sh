@@ -37,14 +37,24 @@ if [ -f "$KVERFILE" ]; then
   say "内核版本号：$OLD_KVER → $NEW_KVER（+1，已写入 kernel-version.txt）"
 fi
 
+# 签名密钥（重签 v2 时需要）；缺省用项目根目录的 ssu.env
+[ -f "$ROOT/ssu.env" ] && set -a && . "$ROOT/ssu.env" && set +a
+
 # ── 2. 收集产物 ─────────────────────────────────────────────
 STAGE=$(mktemp -d)
 trap 'rm -rf "$STAGE"' EXIT
 
 APK="$ROOT/manager/app/build/outputs/apk/release"
 if ls "$APK"/*.apk >/dev/null 2>&1; then
-  say "收集 APK"
-  cp "$APK"/*.apk "$STAGE/SSU-v${VER}-release.apk"
+  say "收集 APK（强制重签为 v2-only）"
+  # 驱动的签名校验只认 v2，遇到 v3 会整份判失败，见 scripts/ssu-sign-v2.sh 的说明
+  SRC=$(ls "$APK"/*.apk | head -1)
+  if "$ROOT/scripts/ssu-sign-v2.sh" "$SRC" "$STAGE/SSU-v${VER}-release.apk" >/dev/null 2>&1; then
+    say "已重签: v2-only"
+  else
+    say "v2 重签失败，退回原包（注意：带 v3 的包不会被驱动认证）"
+    cp "$SRC" "$STAGE/SSU-v${VER}-release.apk"
+  fi
 else
   say "没有 APK，跳过（先跑 ssu-build-apk.sh）"
 fi
