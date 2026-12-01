@@ -424,7 +424,7 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("内核模块名隐藏", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                     Text(
-                        if (hiddenModules.isEmpty()) "未隐藏（/proc/modules 里能看到 kernelsu）"
+                        if (hiddenModules.isEmpty()) "未隐藏（/proc/modules 里能看到 ssu）"
                         else "已隐藏：" + hiddenModules.joinToString(", "),
                         fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -435,7 +435,7 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
                                 busy = true
                                 scope.launch {
                                     val out = withContext(Dispatchers.IO) {
-                                        val r = execKsudOutputRaw("${ksudPath()} susfs hide-modules add kernelsu susfs_guard_lkm")
+                                        val r = execKsudOutputRaw("${ksudPath()} susfs hide-modules add ssu kernelsu susfs_guard_lkm")
                                         log("hide-modules add\n$r")
                                         r
                                     }
@@ -452,7 +452,7 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
                                 busy = true
                                 scope.launch {
                                     val out = withContext(Dispatchers.IO) {
-                                        execKsudOutputRaw("${ksudPath()} susfs hide-modules del kernelsu susfs_guard_lkm")
+                                        execKsudOutputRaw("${ksudPath()} susfs hide-modules del ssu kernelsu susfs_guard_lkm")
                                     }
                                     busy = false
                                     reload()
@@ -491,7 +491,7 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
                             busy = true
                             scope.launch {
                                 withContext(Dispatchers.IO) {
-                                    execKsudOutputRaw("${ksudPath()} susfs hide-modules add kernelsu susfs_guard_lkm")
+                                    execKsudOutputRaw("${ksudPath()} susfs hide-modules add ssu kernelsu susfs_guard_lkm")
                                 }
                                 val out = withContext(Dispatchers.IO) {
                                     execKsudOutputRaw("${ksudPath()} susfs apply")
