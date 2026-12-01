@@ -8,11 +8,8 @@
 #include <linux/rculist.h>
 #include <linux/task_work.h>
 #include <linux/version.h>
-#include <linux/jiffies.h>
 #include "klog.h" // IWYU pragma: keep
 #include "manager/throne_tracker.h"
-#include "manager/manager_observer.h"
-#include "policy/allowlist.h"
 
 #define MASK_SYSTEM (FS_CREATE | FS_MOVE | FS_EVENT_ON_CHILD)
 
@@ -160,15 +157,4 @@ void __exit ksu_observer_exit(void)
 	unwatch_one_dir(&g_watch);
 	fsnotify_put_group(g);
 	pr_info("observer exit done\n");
-}
-
-/* 见 manager_observer.h 的说明：开机早期扫不到管理器时，由用户态触发补扫。 */
-static unsigned long ssu_last_rescan;
-
-void ksu_request_manager_rescan(void)
-{
-	if (time_before(jiffies, ssu_last_rescan + 3 * HZ))
-		return;
-	ssu_last_rescan = jiffies;
-	ksu_defer_track_throne();
 }

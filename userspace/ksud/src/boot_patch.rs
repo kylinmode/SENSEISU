@@ -774,24 +774,14 @@ pub fn patch(args: BootPatchArgs) -> Result<()> {
             );
 
             println!("- Adding SenseiSU LKM");
-            // 兼容旧版模块名：老镜像里叫 kernelsu.ko，新的是 ssu.ko。
-            // 只认新名会把已打过补丁的 init（ksuinit）误当成原厂 init 搬到 init.real，
-            // 覆盖掉真正的 init，开机后 ksuinit 会 exec 回自己，形成启动循环。
-            let has_new_ko = cpio.exists("ssu.ko");
-            let has_old_ko = cpio.exists("kernelsu.ko");
-            let is_kernelsu_patched = has_new_ko || has_old_ko;
+            let is_kernelsu_patched = cpio.exists("kernelsu.ko");
 
             if !is_kernelsu_patched && cpio.exists("init") {
                 cpio.mv("init", "init.real")?;
             }
 
-            // 换掉旧名的模块，避免 ramdisk 里同时留两份驱动
-            if has_old_ko {
-                cpio.rm("kernelsu.ko", false);
-            }
-
             cpio.add("init", CpioEntry::regular(0o755, ksu_init))?;
-            cpio.add("ssu.ko", CpioEntry::regular(0o755, kernelsu_ko))?;
+            cpio.add("kernelsu.ko", CpioEntry::regular(0o755, kernelsu_ko))?;
 
             #[cfg(target_os = "android")]
             if !is_kernelsu_patched
@@ -992,7 +982,7 @@ pub fn restore(args: BootRestoreArgs) -> Result<()> {
         };
 
     ensure!(
-        cpio.exists("ssu.ko"),
+        cpio.exists("kernelsu.ko"),
         "boot image is not patched by SenseiSU"
     );
 
@@ -1079,7 +1069,7 @@ fn rebuild_without_ksu(
     vendor_ramdisk_idx: Option<usize>,
 ) -> Result<Vec<u8>> {
     println!("- Removing SenseiSU from boot image");
-    cpio.rm("ssu.ko", false);
+    cpio.rm("kernelsu.ko", false);
     if cpio.exists("init.real") {
         cpio.mv("init.real", "init")?;
     }

@@ -1,61 +1,61 @@
-ssu-objs := core/init.o
+kernelsu-objs := core/init.o
 
-ssu-objs += feature/kernel_umount.o
-ssu-objs += feature/module_blacklist.o
-ssu-objs += feature/sulog.o
-ssu-objs += feature/sucompat.o
+kernelsu-objs += feature/kernel_umount.o
+kernelsu-objs += feature/module_blacklist.o
+kernelsu-objs += feature/sulog.o
+kernelsu-objs += feature/sucompat.o
 
-ssu-objs += hook/lsm_hook.o
-ssu-objs += hook/setuid_hook.o
-ssu-objs += hook/syscall_event_bridge.o
-ssu-objs += hook/syscall_hook_manager.o
-ssu-objs += hook/tp_marker.o
+kernelsu-objs += hook/lsm_hook.o
+kernelsu-objs += hook/setuid_hook.o
+kernelsu-objs += hook/syscall_event_bridge.o
+kernelsu-objs += hook/syscall_hook_manager.o
+kernelsu-objs += hook/tp_marker.o
 ifeq ($(CONFIG_ARM64),y)
-ssu-objs += hook/arm64/patch_memory.o
-ssu-objs += hook/arm64/syscall_hook.o
+kernelsu-objs += hook/arm64/patch_memory.o
+kernelsu-objs += hook/arm64/syscall_hook.o
 else ifeq ($(CONFIG_X86_64),y)
-ssu-objs += hook/x86_64/patch_memory.o
-ssu-objs += hook/x86_64/syscall_hook.o
+kernelsu-objs += hook/x86_64/patch_memory.o
+kernelsu-objs += hook/x86_64/syscall_hook.o
 else ifeq ($(CONFIG_RISCV),y)
-ssu-objs += hook/riscv64/patch_memory.o
-ssu-objs += hook/riscv64/syscall_hook.o
+kernelsu-objs += hook/riscv64/patch_memory.o
+kernelsu-objs += hook/riscv64/syscall_hook.o
 endif
-ssu-objs += extras.o
+kernelsu-objs += extras.o
 
-ssu-objs += infra/file_wrapper.o
-ssu-objs += infra/event_queue.o
-ssu-objs += infra/seccomp_cache.o
-ssu-objs += infra/su_mount_ns.o
-ssu-objs += infra/symbol_resolver.o
+kernelsu-objs += infra/file_wrapper.o
+kernelsu-objs += infra/event_queue.o
+kernelsu-objs += infra/seccomp_cache.o
+kernelsu-objs += infra/su_mount_ns.o
+kernelsu-objs += infra/symbol_resolver.o
 
 ifneq ($(CONFIG_KSU_DISABLE_MANAGER),y)
-ssu-objs += manager/apk_sign.o
-ssu-objs += manager/pkg_observer.o
-ssu-objs += manager/throne_tracker.o
+kernelsu-objs += manager/apk_sign.o
+kernelsu-objs += manager/pkg_observer.o
+kernelsu-objs += manager/throne_tracker.o
 endif
 
-ssu-objs += policy/allowlist.o
-ssu-objs += policy/app_profile.o
-ssu-objs += policy/feature.o
+kernelsu-objs += policy/allowlist.o
+kernelsu-objs += policy/app_profile.o
+kernelsu-objs += policy/feature.o
 
-ssu-objs += runtime/boot_event.o
-ssu-objs += runtime/ksud_integration.o
+kernelsu-objs += runtime/boot_event.o
+kernelsu-objs += runtime/ksud_integration.o
 
-ssu-objs += selinux/selinux.o
-ssu-objs += selinux/rules.o
-ssu-objs += selinux/sepolicy.o
+kernelsu-objs += selinux/selinux.o
+kernelsu-objs += selinux/rules.o
+kernelsu-objs += selinux/sepolicy.o
 
-ssu-objs += sulog/event.o
-ssu-objs += sulog/fd.o
+kernelsu-objs += sulog/event.o
+kernelsu-objs += sulog/fd.o
 
-ssu-objs += supercall/dispatch.o
-ssu-objs += supercall/perm.o
-ssu-objs += supercall/supercall.o
+kernelsu-objs += supercall/dispatch.o
+kernelsu-objs += supercall/perm.o
+kernelsu-objs += supercall/supercall.o
 
-ssu-objs += feature/adb_root.o
+kernelsu-objs += feature/adb_root.o
 
-ssu-objs += feature/selinux_hide.o
-ssu-objs += feature/shell_su_adb_only.o
+kernelsu-objs += feature/selinux_hide.o
+kernelsu-objs += feature/shell_su_adb_only.o
 
 ifdef KBUILD_EXTMOD
 ifeq ($(CONFIG_KSU_DISABLE_MANAGER),y)
@@ -90,7 +90,7 @@ endif
 
 ccflags-y += -I$(KSU_KERNEL_DIR) -I$(KSU_KERNEL_DIR)/include
 
-obj-$(CONFIG_KSU) += ssu.o
+obj-$(CONFIG_KSU) += kernelsu.o
 
 LPATH := /usr/bin/env PATH="$$PATH":/usr/bin:/usr/local/bin
 MDIR := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
@@ -112,7 +112,7 @@ endif
 
 # 版本号统一取仓库根的 version.txt（不依赖 git，DDK/CI 构建也正确）
 SSU_VERSION_FILE := $(MDIR)/../kernel-version.txt
-KSU_VERSION := $(shell cat $(SSU_VERSION_FILE) 2>/dev/null || echo 30257)
+KSU_VERSION := $(shell cat $(SSU_VERSION_FILE) 2>/dev/null || echo 30001)
 $(info -- SenseiSU version: $(KSU_VERSION))
 ccflags-y += -DKSU_VERSION=$(KSU_VERSION)
 

@@ -8,7 +8,7 @@ use std::{
 
 use crate::ksucalls;
 
-const KERNEL_PARAM_PATH: &str = "/sys/module/ssu";
+const KERNEL_PARAM_PATH: &str = "/sys/module/kernelsu";
 
 fn read_u32(path: &PathBuf) -> Result<u32> {
     let content = std::fs::read_to_string(path)?;
