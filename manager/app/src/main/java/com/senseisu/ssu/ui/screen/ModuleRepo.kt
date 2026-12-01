@@ -448,6 +448,7 @@ fun ModuleRepoScreen(navigator: DestinationsNavigator) {
     }
 
     Scaffold(
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         topBar = {
             SearchAppBar(
                 title = {

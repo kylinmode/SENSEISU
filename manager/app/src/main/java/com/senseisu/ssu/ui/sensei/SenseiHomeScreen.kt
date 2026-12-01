@@ -97,26 +97,6 @@ private fun readSeccomp(): String = runCatching {
 }.getOrDefault("未知")
 
 
-/** 当前 APK 的签名证书 SHA256（小写 hex，与驱动里 pin 的格式一致） */
-private fun apkCertSha256(context: android.content.Context): String = runCatching {
-    val pm = context.packageManager
-    val pkg = if (android.os.Build.VERSION.SDK_INT >= 33) {
-        pm.getPackageInfo(
-            context.packageName,
-            android.content.pm.PackageManager.PackageInfoFlags.of(
-                android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES.toLong()
-            )
-        )
-    } else {
-        @Suppress("DEPRECATION")
-        pm.getPackageInfo(context.packageName, android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES)
-    }
-    val certBytes = pkg.signingInfo?.apkContentsSigners?.firstOrNull()?.toByteArray()
-        ?: return@runCatching ""
-    java.security.MessageDigest.getInstance("SHA-256").digest(certBytes)
-        .joinToString("") { "%02x".format(it) }
-}.getOrDefault("")
-
 /** 读 AK3 刷入时写进内核 cmdline 的构建标记（ssu_build=2026.11.25-android15-6.6） */
 private fun readKernelBuildStamp(): String {
     val cmdline = runCatching { java.io.File("/proc/cmdline").readText() }.getOrDefault("")
@@ -315,24 +295,6 @@ fun SenseiHomeScreen(navigator: DestinationsNavigator, bottomInnerPadding: Dp = 
                 ),
             )
 
-            // 自检：装错包 / 刷错镜像 时，这里能直接看出来
-            SectionTitle("自检 / DIAGNOSTICS")
-            val myUid = android.os.Process.myUid()
-            val myAppid = myUid % 100000
-            val mgrAppid = remember { runCatching { com.senseisu.ssu.Natives.getManagerAppid() }.getOrDefault(-1) }
-            val sigPrefix = remember { apkCertSha256(context) }
-            InfoCard(
-                listOf(
-                    "本 App AppID" to "$myAppid（uid $myUid）",
-                    "驱动记录的管理器" to if (mgrAppid > 0) "$mgrAppid" else "未记录（驱动没认出管理器）",
-                    "身份是否匹配" to when {
-                        mgrAppid <= 0 -> "❌ 驱动未记录"
-                        mgrAppid == myAppid -> "✅ 一致"
-                        else -> "❌ 不一致（驱动认的是 $mgrAppid）"
-                    },
-                    "APK 证书 SHA256" to if (sigPrefix.isBlank()) "读取失败" else sigPrefix,
-                ),
-            )
             RosterCard(studentBitmaps) { muse = it }
             Footer()
         }

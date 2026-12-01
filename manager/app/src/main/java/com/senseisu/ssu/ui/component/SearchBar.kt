@@ -52,6 +52,10 @@ fun SearchAppBar(
     }
 
     TopAppBar(
+        // 透明，让 Sensei 渐变底透上来；否则顶部会是一块不透明的 Material 底色
+        colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
+            containerColor = androidx.compose.ui.graphics.Color.Transparent
+        ),
         title = {
             Box {
                 AnimatedVisibility(

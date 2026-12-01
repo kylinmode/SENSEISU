@@ -169,6 +169,8 @@ fun ModuleScreen(navigator: DestinationsNavigator) {
     val navBarPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + if (isNavBarHidden) 0.dp else 112.dp
 
     Scaffold(
+        // 透明，让外层统一的 SSU 渐变底透出来，和首页/安装页保持同一张纸
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         topBar = {
             SearchAppBar(
                 title = {
