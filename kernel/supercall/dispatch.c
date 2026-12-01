@@ -15,6 +15,7 @@
 #include "runtime/ksud_boot.h"
 #include "feature/kernel_umount.h"
 #include "manager/manager_identity.h"
+#include "manager/manager_observer.h"
 #include "selinux/selinux.h"
 #include "infra/file_wrapper.h"
 #include "hook/tp_marker.h"
@@ -41,6 +42,10 @@ static int do_grant_root(void __user *arg)
 
 static int do_get_info(void __user *arg)
 {
+    // 任何 App 都能读版本号（always_allow）。管理器一打开就会走到这里，
+    // 借此机会让驱动在 /data 挂载后补扫一次管理器（内部有防抖）。
+    ksu_request_manager_rescan();
+
     struct ksu_get_info_cmd cmd = { .version = KERNEL_SU_VERSION, .flags = 0 };
 
 #ifdef MODULE
