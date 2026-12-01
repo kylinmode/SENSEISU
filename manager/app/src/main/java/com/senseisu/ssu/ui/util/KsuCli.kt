@@ -65,12 +65,21 @@ fun Uri.getFileName(context: Context): String? {
 
 fun createRootShellBuilder(globalMnt: Boolean = false): Shell.Builder {
     return Shell.Builder.create().run {
+        // 顺序很重要：必须先走标准 su。
+        // 驱动只在 /system/bin/su 上挂 sucompat，直接用 libksud.so 不会被劫持，
+        // 只会以普通 App 身份跑一遍然后被 seccomp 挡住 reboot。
         val cmd = buildString {
+            // 先要一个干净的交互式 su：带 --mount-master 时要切 global mount namespace，
+            // 实测会卡在 ksud 的命名空间切换上，libsu 等不到回应就超时。
+            // 需要挂载隔离的场景再用下面的分支重试。
+            append("su")
+            append(" || ")
+            if (globalMnt) {
+                append("su --mount-master")
+                append(" || ")
+            }
             append("${getKsuDaemonPath()} debug su")
             if (globalMnt) append(" -g")
-            append(" || ")
-            append("su")
-            if (globalMnt) append(" --mount-master")
             append(" || ")
             append("sh")
         }
