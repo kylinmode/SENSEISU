@@ -320,6 +320,9 @@ private fun TitleBar(onLock: () -> Unit, susfsSupported: Boolean) {
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // 光环：BA 最标志性的元素，放在标题左上方像学生的头饰
+        SenseiHalo(diameter = 22.dp, strokeWidth = 2.dp)
+        Spacer(Modifier.width(8.dp))
         Text(
             "Sensei SU",
             color = Sensei.Ink,
@@ -633,7 +636,7 @@ private fun UpdateBanner(state: KernelState, onInstall: (android.net.Uri) -> Uni
 
 @Composable
 private fun SectionTitle(text: String) {
-    SenseiSectionLabel(text, modifier = Modifier.padding(start = 4.dp, top = 6.dp))
+    com.senseisu.ssu.ui.sensei.SenseiSectionBadge(text)
 }
 
 @Composable

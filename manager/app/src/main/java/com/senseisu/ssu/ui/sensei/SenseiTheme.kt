@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -24,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
@@ -294,7 +296,15 @@ fun StudentAvatar(
 ) {
     val p = LocalSenseiPalette.current
     val (main, soft) = Sensei.StudentPalettes[index % Sensei.StudentPalettes.size]
-    Box(
+    Box(contentAlignment = Alignment.TopCenter) {
+        // 光环压在头像上方，BA 每个学生头上都有
+        SenseiHalo(
+            modifier = Modifier.offset(y = (-6).dp),
+            diameter = size * 0.72f,
+            color = main,
+            strokeWidth = 1.5.dp,
+        )
+        Box(
         modifier = Modifier
             .size(size + 4.dp)
             .clip(CircleShape)
@@ -318,6 +328,7 @@ fun StudentAvatar(
                 fontWeight = FontWeight.Bold,
                 fontSize = (size.value * 0.34f).sp,
             )
+        }
         }
     }
 }
@@ -399,3 +410,95 @@ fun SenseiTheme(
 
 internal val cardGap = 12.dp
 internal val pagePadding = 16.dp
+
+// ── 蔚蓝档案标志性视觉元素 ──────────────────────────────
+
+/** 光环形状（BA 头部那个圈）。默认细圆环。 */
+@Composable
+fun SenseiHalo(
+    modifier: Modifier = Modifier,
+    diameter: Dp = 28.dp,
+    color: Color? = null,
+    strokeWidth: Dp = 2.dp,
+) {
+    val c = color ?: Sensei.Pink
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val strokePx = with(density) { strokeWidth.toPx() }
+    androidx.compose.foundation.Canvas(modifier.size(diameter)) {
+        val r = this.size.minDimension / 2f - strokePx / 2f
+        drawCircle(
+            color = c.copy(alpha = 0.9f),
+            radius = r,
+            style = androidx.compose.ui.graphics.drawscope.Stroke(width = strokePx),
+        )
+    }
+}
+
+/**
+ * 带对角切角的卡片外形（真正的斜切，用 Path 画）。
+ * 左上与右下各切一刀，是 BA 标签式裁切的典型样子。
+ */
+@Composable
+fun senseiBevelShape(cut: Dp = 14.dp, radius: Dp = 8.dp): androidx.compose.ui.graphics.Shape {
+    return androidx.compose.runtime.remember(cut, radius) {
+        object : androidx.compose.ui.graphics.Shape {
+            override fun createOutline(
+                size: androidx.compose.ui.geometry.Size,
+                layoutDirection: androidx.compose.ui.unit.LayoutDirection,
+                density: androidx.compose.ui.unit.Density,
+            ): androidx.compose.ui.graphics.Outline {
+                val cutPx = with(density) { cut.toPx() }
+                val radiusPx = with(density) { radius.toPx() }
+                val c = cutPx.coerceAtMost(minOf(size.width, size.height) / 3f)
+                val r = radiusPx.coerceAtMost(minOf(size.width, size.height) / 4f)
+                val path = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(c, 0f)
+                    lineTo(size.width - r, 0f)
+                    quadraticBezierTo(size.width, 0f, size.width, r)
+                    lineTo(size.width, size.height - c)
+                    lineTo(size.width - c, size.height)
+                    lineTo(r, size.height)
+                    quadraticBezierTo(0f, size.height, 0f, size.height - r)
+                    lineTo(0f, c)
+                    close()
+                }
+                return androidx.compose.ui.graphics.Outline.Generic(path)
+            }
+        }
+    }
+}
+
+/** 菱形装饰点，用作分隔或强调。 */
+@Composable
+fun SenseiDiamond(
+    modifier: Modifier = Modifier,
+    size: Dp = 6.dp,
+    color: Color? = null,
+) {
+    Box(
+        modifier
+            .size(size)
+            .rotate(45f)
+            .background(color ?: Sensei.Pink, RoundedCornerShape(1.dp))
+    )
+}
+
+/** 章节标签：左侧菱形 + 全大写英文，BA 的任务标题样式。 */
+@Composable
+fun SenseiSectionBadge(text: String, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        SenseiDiamond(size = 5.dp)
+        Text(
+            text,
+            color = Sensei.InkFaint,
+            fontFamily = SenseiFont.Display,
+            fontSize = 9.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 1.6.sp,
+        )
+    }
+}
