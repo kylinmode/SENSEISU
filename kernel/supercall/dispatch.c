@@ -15,7 +15,6 @@
 #include "runtime/ksud_boot.h"
 #include "feature/kernel_umount.h"
 #include "manager/manager_identity.h"
-#include "manager/manager_observer.h"
 #include "selinux/selinux.h"
 #include "infra/file_wrapper.h"
 #include "hook/tp_marker.h"
@@ -42,10 +41,6 @@ static int do_grant_root(void __user *arg)
 
 static int do_get_info(void __user *arg)
 {
-    /* 管理器一打开就会读版本号。开机那次扫描（约 9 秒）可能早于 /data 就绪，
-     * 借这次调用补扫一次；已认领或 3 秒内重复调用时内部会直接跳过。 */
-    ksu_request_manager_rescan();
-
     struct ksu_get_info_cmd cmd = { .version = KERNEL_SU_VERSION, .flags = 0 };
 
 #ifdef MODULE
