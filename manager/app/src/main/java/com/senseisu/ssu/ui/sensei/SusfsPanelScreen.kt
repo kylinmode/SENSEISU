@@ -1,6 +1,7 @@
 package com.senseisu.ssu.ui.sensei
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -111,6 +112,9 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
     var unameVersion by remember { mutableStateOf("") }
     var cmdline by remember { mutableStateOf("") }
     var avcSpoof by remember { mutableStateOf(false) }
+    // 高级：sus_map（隐藏 su/ksud 的内存映射）
+    var susMaps by remember { mutableStateOf(listOf<String>()) }
+    var mapInput by remember { mutableStateOf("") }
     var logEnabled by remember { mutableStateOf(false) }
     var hideMnts by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
@@ -160,6 +164,10 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
                     getKey(text, "hide_sus_mnts"),
                     getKey(text, "hide_modules"),
                 )
+            }
+            runCatching {
+                val out = execKsudOutputRaw("${ksudPath()} susfs list-maps")
+                susMaps = out.lines().map { it.trim() }.filter { it.startsWith("/") }
             }
             version = data[0].trim()
             variant = data[1].trim()
@@ -462,6 +470,86 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
                             shape = RoundedCornerShape(SenseiRadiusInner),
                             enabled = !busy,
                         ) { Text("恢复显示") }
+                    }
+                }
+            }
+
+            // 高级功能：默认折叠，改错会影响应用正常使用
+            var advancedOpen by remember { mutableStateOf(false) }
+            Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(SenseiRadius)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { advancedOpen = !advancedOpen },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("高级（有风险）", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                        Spacer(Modifier.weight(1f))
+                        Text(
+                            if (advancedOpen) "收起" else "展开",
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                    Text(
+                        "这些项会改动进程可见的内核视图，配错可能导致应用闪退。改完出问题先清空列表再重启。",
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+
+                    if (advancedOpen) {
+                        HorizontalDivider()
+                        Text("内存映射隐藏（sus_map）", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                        Text(
+                            "从 /proc/<pid>/maps 里抹掉指定路径，防止检测工具扫到 su/ksud 的映射。",
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        if (susMaps.isEmpty()) {
+                            Text("未配置", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        } else {
+                            susMaps.forEach { p ->
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(p, fontSize = 11.sp, modifier = Modifier.weight(1f))
+                                    TextButton(
+                                        onClick = {
+                                            susMaps = susMaps - p
+                                            exec("已移除", "susfs remove-map $p")
+                                        },
+                                        enabled = !busy,
+                                    ) { Text("删除", fontSize = 11.sp) }
+                                }
+                            }
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            OutlinedTextField(
+                                value = mapInput,
+                                onValueChange = { mapInput = it },
+                                placeholder = { Text("/data/adb/ksud", fontSize = 11.sp) },
+                                singleLine = true,
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(SenseiRadiusInner),
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Button(
+                                onClick = {
+                                    val v = mapInput.trim()
+                                    if (v.startsWith("/")) {
+                                        susMaps = susMaps + v
+                                        mapInput = ""
+                                        exec("已添加：$v", "susfs add-map $v")
+                                    }
+                                },
+                                enabled = !busy,
+                                shape = RoundedCornerShape(SenseiRadiusInner),
+                            ) { Text("添加", fontSize = 12.sp) }
+                        }
+                        Text(
+                            "提示：常见项为 /data/adb/ksud 与 /data/adb/modules。加完需重启才彻底生效。",
+                            fontSize = 10.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 }
             }

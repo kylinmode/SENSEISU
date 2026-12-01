@@ -21,6 +21,7 @@ const CMD_SUSFS_ENABLE_LOG: u64 = 0x555a0;
 const CMD_SUSFS_SET_CMDLINE_OR_BOOTCONFIG: u64 = 0x555b0;
 const CMD_SUSFS_HIDE_SUS_MNTS_FOR_NON_SU_PROCS: u64 = 0x55561;
 const CMD_SUSFS_ENABLE_AVC_LOG_SPOOFING: u64 = 0x60010;
+const CMD_SUSFS_ADD_SUS_MAP: u64 = 0x60020;
 
 const SUSFS_MAX_LEN_PATHNAME: usize = 256;
 const SUSFS_MAX_UTS_LEN: usize = 64;
@@ -321,11 +322,18 @@ const CFG_AVC_LOG_SPOOF: &str = "avc_log_spoof";
 const CFG_LOG_ENABLED: &str = "log_enabled";
 const CFG_HIDE_SUS_MNTS: &str = "hide_sus_mnts";
 const CFG_HIDE_MODULES: &str = "hide_modules";
+const CFG_SUS_MAPS: &str = "sus_maps";
 const SUSFS_HIDE_MODULES_NODE: &str = "/proc/susfs_hide_modules";
 
 #[repr(C)]
 struct SusPath {
     path: [u8; SUSFS_MAX_LEN_PATHNAME],
+    err: i32,
+}
+
+#[repr(C)]
+struct SusMap {
+    target_pathname: [u8; SUSFS_MAX_LEN_PATHNAME],
     err: i32,
 }
 
@@ -425,6 +433,50 @@ fn add_sus_path_syscall(path: &str) -> Result<()> {
     }
     check_unsupported(cmd.err, CMD_SUSFS_ADD_SUS_PATH)?;
     ensure!(cmd.err == 0, "内核拒绝该路径（错误码 {}）", cmd.err);
+    Ok(())
+}
+
+fn add_sus_map_syscall(path: &str) -> Result<()> {
+    ensure!(!path.is_empty() && path.len() < SUSFS_MAX_LEN_PATHNAME, "路径过长或为空");
+    let mut cmd = SusMap { target_pathname: [0; SUSFS_MAX_LEN_PATHNAME], err: ERR_CMD_NOT_SUPPORTED };
+    let bytes = path.as_bytes();
+    cmd.target_pathname[..bytes.len()].copy_from_slice(bytes);
+    unsafe {
+        syscall(SYS_reboot, KSU_INSTALL_MAGIC1, SUSFS_MAGIC, CMD_SUSFS_ADD_SUS_MAP, &mut cmd as *mut _);
+    }
+    check_unsupported(cmd.err, CMD_SUSFS_ADD_SUS_MAP)?;
+    ensure!(cmd.err == 0, "内核拒绝该路径（错误码 {}）", cmd.err);
+    Ok(())
+}
+
+pub fn list_maps() -> Vec<String> {
+    read_cfg(CFG_SUS_MAPS)
+        .unwrap_or_default()
+        .split('|')
+        .filter(|l| !l.is_empty())
+        .map(str::to_owned)
+        .collect()
+}
+
+pub fn add_map(path: &str) -> Result<()> {
+    let path = path.trim();
+    ensure!(path.starts_with('/'), "路径必须以 / 开头");
+    let mut list = list_maps();
+    if !list.iter().any(|p| p == path) {
+        list.push(path.to_owned());
+        write_cfg(CFG_SUS_MAPS, &list.join("|"))?;
+    }
+    add_sus_map_syscall(path)?;
+    println!("已隐藏内存映射：{path}");
+    Ok(())
+}
+
+pub fn remove_map(path: &str) -> Result<()> {
+    let path = path.trim();
+    let mut list = list_maps();
+    list.retain(|p| p != path);
+    write_cfg(CFG_SUS_MAPS, &list.join("|"))?;
+    println!("已移除内存映射隐藏：{path}（重启后彻底生效）");
     Ok(())
 }
 
@@ -580,6 +632,9 @@ pub fn apply_saved_config() -> Result<()> {
     let _ = set_bool_syscall(CMD_SUSFS_ENABLE_AVC_LOG_SPOOFING, cfg_bool(CFG_AVC_LOG_SPOOF), "AVC 日志伪装");
     let _ = set_bool_syscall(CMD_SUSFS_ENABLE_LOG, cfg_bool(CFG_LOG_ENABLED), "SUSFS 日志");
     let _ = set_bool_syscall(CMD_SUSFS_HIDE_SUS_MNTS_FOR_NON_SU_PROCS, cfg_bool(CFG_HIDE_SUS_MNTS), "挂载隐藏");
+    for path in list_maps() {
+        let _ = add_sus_map_syscall(&path);
+    }
     let mods: Vec<String> = match read_cfg(CFG_HIDE_MODULES) {
         Some(v) if !v.trim().is_empty() => v.split('|').map(str::to_owned).collect(),
         _ => DEFAULT_HIDE_MODULES.iter().map(|s| (*s).to_string()).collect(),

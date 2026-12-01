@@ -533,6 +533,12 @@ enum SusfsAction {
     RemovePath { path: String },
     /// List saved hidden paths
     ListPaths,
+    /// Hide a file's memory mapping from /proc/<pid>/maps (sus_map)
+    AddMap { path: String },
+    /// Remove a sus_map entry from saved config
+    RemoveMap { path: String },
+    /// List saved sus_map entries
+    ListMaps,
     /// Spoof kernel uname (release/version)
     SetUname {
         #[arg(long)]
@@ -904,6 +910,14 @@ pub fn run() -> Result<()> {
             SusfsAction::AddPath { path } => susfsd::add_path(&path),
             SusfsAction::RemovePath { path } => susfsd::remove_path(&path),
             SusfsAction::ListPaths => susfsd::list_paths(),
+            SusfsAction::AddMap { path } => susfsd::add_map(&path),
+            SusfsAction::RemoveMap { path } => susfsd::remove_map(&path),
+            SusfsAction::ListMaps => {
+                for p in susfsd::list_maps() {
+                    println!("{p}");
+                }
+                Ok(())
+            }
             SusfsAction::SetUname { release, version } => susfsd::set_uname(&release, &version),
             SusfsAction::SetCmdline { value } => susfsd::set_cmdline(&value),
             SusfsAction::SetAvcLogSpoof { enabled } => susfsd::set_avc_log_spoof(enabled),
