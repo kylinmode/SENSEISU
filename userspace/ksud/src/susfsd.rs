@@ -22,6 +22,8 @@ const CMD_SUSFS_SET_CMDLINE_OR_BOOTCONFIG: u64 = 0x555b0;
 const CMD_SUSFS_HIDE_SUS_MNTS_FOR_NON_SU_PROCS: u64 = 0x55561;
 const CMD_SUSFS_ENABLE_AVC_LOG_SPOOFING: u64 = 0x60010;
 const CMD_SUSFS_ADD_SUS_MAP: u64 = 0x60020;
+const CMD_SUSFS_ADD_SUS_KSTAT: u64 = 0x55570;
+const CMD_SUSFS_ADD_OPEN_REDIRECT: u64 = 0x555c0;
 
 const SUSFS_MAX_LEN_PATHNAME: usize = 256;
 const SUSFS_MAX_UTS_LEN: usize = 64;
@@ -323,6 +325,8 @@ const CFG_LOG_ENABLED: &str = "log_enabled";
 const CFG_HIDE_SUS_MNTS: &str = "hide_sus_mnts";
 const CFG_HIDE_MODULES: &str = "hide_modules";
 const CFG_SUS_MAPS: &str = "sus_maps";
+const CFG_SUS_KSTATS: &str = "sus_kstats";
+const CFG_OPEN_REDIRECTS: &str = "open_redirects";
 const SUSFS_HIDE_MODULES_NODE: &str = "/proc/susfs_hide_modules";
 
 #[repr(C)]
@@ -480,6 +484,150 @@ pub fn remove_map(path: &str) -> Result<()> {
     Ok(())
 }
 
+
+// ── sus_kstat：把目标文件的属性伪装成参照文件的样子 ──────────────
+// 内核结构有 15 个字段，全让用户填不现实；这里直接 stat 参照文件，
+// 把它的 inode/dev/nlink/大小/三个时间戳原样搬过去。
+#[repr(C)]
+struct SusKstat {
+    is_statically: i32,
+    target_ino: u64,
+    target_pathname: [u8; SUSFS_MAX_LEN_PATHNAME],
+    spoofed_ino: u64,
+    spoofed_dev: u64,
+    spoofed_nlink: u32,
+    spoofed_size: i64,
+    spoofed_atime_tv_sec: i64,
+    spoofed_atime_tv_nsec: u64,
+    spoofed_mtime_tv_sec: i64,
+    spoofed_mtime_tv_nsec: u64,
+    spoofed_ctime_tv_sec: i64,
+    spoofed_ctime_tv_nsec: u64,
+    spoofed_blocks: i64,
+    spoofed_blksize: i64,
+    flags: i32,
+    err: i32,
+}
+
+const KSTAT_SPOOF_ALL: i32 = 0x1ff; // ino|dev|nlink|size|atime|mtime|ctime 全部位
+
+fn add_sus_kstat_syscall(target: &str, reference: &str) -> Result<()> {
+    use std::os::unix::fs::MetadataExt;
+    ensure!(!target.is_empty() && target.len() < SUSFS_MAX_LEN_PATHNAME, "目标路径过长或为空");
+    let meta = std::fs::metadata(reference)
+        .with_context(|| format!("读不到参照文件 {reference}"))?;
+
+    let mut cmd: SusKstat = unsafe { std::mem::zeroed() };
+    cmd.is_statically = 0;
+    let bytes = target.as_bytes();
+    cmd.target_pathname[..bytes.len()].copy_from_slice(bytes);
+    cmd.spoofed_ino = meta.ino();
+    cmd.spoofed_dev = meta.dev();
+    cmd.spoofed_nlink = meta.nlink() as u32;
+    cmd.spoofed_size = meta.size() as i64;
+    cmd.spoofed_atime_tv_sec = meta.atime();
+    cmd.spoofed_atime_tv_nsec = meta.atime_nsec() as u64;
+    cmd.spoofed_mtime_tv_sec = meta.mtime();
+    cmd.spoofed_mtime_tv_nsec = meta.mtime_nsec() as u64;
+    cmd.spoofed_ctime_tv_sec = meta.ctime();
+    cmd.spoofed_ctime_tv_nsec = meta.ctime_nsec() as u64;
+    cmd.spoofed_blocks = meta.blocks() as i64;
+    cmd.spoofed_blksize = meta.blksize() as i64;
+    cmd.flags = KSTAT_SPOOF_ALL;
+    cmd.err = ERR_CMD_NOT_SUPPORTED;
+
+    unsafe {
+        syscall(SYS_reboot, KSU_INSTALL_MAGIC1, SUSFS_MAGIC, CMD_SUSFS_ADD_SUS_KSTAT, &mut cmd as *mut _);
+    }
+    check_unsupported(cmd.err, CMD_SUSFS_ADD_SUS_KSTAT)?;
+    ensure!(cmd.err == 0, "内核拒绝该路径（错误码 {}）", cmd.err);
+    Ok(())
+}
+
+pub fn list_kstats() -> Vec<String> {
+    read_cfg(CFG_SUS_KSTATS).unwrap_or_default()
+        .split('|').filter(|l| !l.is_empty()).map(str::to_owned).collect()
+}
+
+pub fn add_kstat(target: &str, reference: &str) -> Result<()> {
+    let (target, reference) = (target.trim(), reference.trim());
+    ensure!(target.starts_with('/'), "目标路径必须以 / 开头");
+    ensure!(reference.starts_with('/'), "参照路径必须以 / 开头");
+    let mut list = list_kstats();
+    let entry = format!("{target}>{reference}");
+    if !list.iter().any(|p| p == &entry) {
+        list.push(entry);
+        write_cfg(CFG_SUS_KSTATS, &list.join("|"))?;
+    }
+    add_sus_kstat_syscall(target, reference)?;
+    println!("已伪装：{target} ← {reference}");
+    Ok(())
+}
+
+pub fn remove_kstat(target: &str) -> Result<()> {
+    let target = target.trim();
+    let mut list = list_kstats();
+    list.retain(|p| p.split('>').next() != Some(target));
+    write_cfg(CFG_SUS_KSTATS, &list.join("|"))?;
+    println!("已移除伪装：{target}（重启后彻底生效）");
+    Ok(())
+}
+
+// ── open_redirect：打开 A 时实际给 B ─────────────────────────────
+#[repr(C)]
+struct OpenRedirect {
+    target_pathname: [u8; SUSFS_MAX_LEN_PATHNAME],
+    redirected_pathname: [u8; SUSFS_MAX_LEN_PATHNAME],
+    uid_scheme: i32,
+    err: i32,
+}
+
+fn add_open_redirect_syscall(target: &str, redirect: &str) -> Result<()> {
+    ensure!(!target.is_empty() && target.len() < SUSFS_MAX_LEN_PATHNAME, "源路径过长或为空");
+    ensure!(!redirect.is_empty() && redirect.len() < SUSFS_MAX_LEN_PATHNAME, "目标路径过长或为空");
+    let mut cmd: OpenRedirect = unsafe { std::mem::zeroed() };
+    let t = target.as_bytes();
+    cmd.target_pathname[..t.len()].copy_from_slice(t);
+    let r = redirect.as_bytes();
+    cmd.redirected_pathname[..r.len()].copy_from_slice(r);
+    cmd.uid_scheme = 2; // UID_NON_SU_PROC：对非 su 进程生效
+    cmd.err = ERR_CMD_NOT_SUPPORTED;
+    unsafe {
+        syscall(SYS_reboot, KSU_INSTALL_MAGIC1, SUSFS_MAGIC, CMD_SUSFS_ADD_OPEN_REDIRECT, &mut cmd as *mut _);
+    }
+    check_unsupported(cmd.err, CMD_SUSFS_ADD_OPEN_REDIRECT)?;
+    ensure!(cmd.err == 0, "内核拒绝该重定向（错误码 {}）", cmd.err);
+    Ok(())
+}
+
+pub fn list_redirects() -> Vec<String> {
+    read_cfg(CFG_OPEN_REDIRECTS).unwrap_or_default()
+        .split('|').filter(|l| !l.is_empty()).map(str::to_owned).collect()
+}
+
+pub fn add_redirect(target: &str, redirect: &str) -> Result<()> {
+    let (target, redirect) = (target.trim(), redirect.trim());
+    ensure!(target.starts_with('/') && redirect.starts_with('/'), "两个路径都必须以 / 开头");
+    let mut list = list_redirects();
+    let entry = format!("{target}>{redirect}");
+    if !list.iter().any(|p| p == &entry) {
+        list.push(entry);
+        write_cfg(CFG_OPEN_REDIRECTS, &list.join("|"))?;
+    }
+    add_open_redirect_syscall(target, redirect)?;
+    println!("已重定向：{target} → {redirect}");
+    Ok(())
+}
+
+pub fn remove_redirect(target: &str) -> Result<()> {
+    let target = target.trim();
+    let mut list = list_redirects();
+    list.retain(|p| p.split('>').next() != Some(target));
+    write_cfg(CFG_OPEN_REDIRECTS, &list.join("|"))?;
+    println!("已移除重定向：{target}（重启后彻底生效）");
+    Ok(())
+}
+
 fn set_uname_syscall(release: &str, version: &str) -> Result<()> {
     let mut cmd = SusUname {
         release: [0; SUSFS_MAX_UTS_LEN + 1],
@@ -634,6 +782,16 @@ pub fn apply_saved_config() -> Result<()> {
     let _ = set_bool_syscall(CMD_SUSFS_HIDE_SUS_MNTS_FOR_NON_SU_PROCS, cfg_bool(CFG_HIDE_SUS_MNTS), "挂载隐藏");
     for path in list_maps() {
         let _ = add_sus_map_syscall(&path);
+    }
+    for entry in list_kstats() {
+        if let Some((t, r)) = entry.split_once('>') {
+            let _ = add_sus_kstat_syscall(t, r);
+        }
+    }
+    for entry in list_redirects() {
+        if let Some((t, r)) = entry.split_once('>') {
+            let _ = add_open_redirect_syscall(t, r);
+        }
     }
     let mods: Vec<String> = match read_cfg(CFG_HIDE_MODULES) {
         Some(v) if !v.trim().is_empty() => v.split('|').map(str::to_owned).collect(),

@@ -539,6 +539,18 @@ enum SusfsAction {
     RemoveMap { path: String },
     /// List saved sus_map entries
     ListMaps,
+    /// Spoof a file's stat fields to match a reference file (sus_kstat)
+    AddKstat { target: String, reference: String },
+    /// Remove a sus_kstat entry
+    RemoveKstat { target: String },
+    /// List saved sus_kstat entries
+    ListKstats,
+    /// Redirect opens of one path to another (open_redirect)
+    AddRedirect { target: String, redirect: String },
+    /// Remove an open_redirect entry
+    RemoveRedirect { target: String },
+    /// List saved open_redirect entries
+    ListRedirects,
     /// Spoof kernel uname (release/version)
     SetUname {
         #[arg(long)]
@@ -916,6 +928,18 @@ pub fn run() -> Result<()> {
                 for p in susfsd::list_maps() {
                     println!("{p}");
                 }
+                Ok(())
+            }
+            SusfsAction::AddKstat { target, reference } => susfsd::add_kstat(&target, &reference),
+            SusfsAction::RemoveKstat { target } => susfsd::remove_kstat(&target),
+            SusfsAction::ListKstats => {
+                for e in susfsd::list_kstats() { println!("{e}"); }
+                Ok(())
+            }
+            SusfsAction::AddRedirect { target, redirect } => susfsd::add_redirect(&target, &redirect),
+            SusfsAction::RemoveRedirect { target } => susfsd::remove_redirect(&target),
+            SusfsAction::ListRedirects => {
+                for e in susfsd::list_redirects() { println!("{e}"); }
                 Ok(())
             }
             SusfsAction::SetUname { release, version } => susfsd::set_uname(&release, &version),
