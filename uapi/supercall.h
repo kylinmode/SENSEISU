@@ -13,8 +13,8 @@
 static const __u32 KERNEL_SU_UAPI_VERSION = 5;
 
 /* Magic numbers for reboot hook to install fd */
-static const __u32 KSU_INSTALL_MAGIC1 = 0xDEADBEEF;
-static const __u32 KSU_INSTALL_MAGIC2 = 0xCAFEBABE;
+static const __u32 KSU_INSTALL_MAGIC1 = 0x53550001;
+static const __u32 KSU_INSTALL_MAGIC2 = 0x53550002;
 
 // Toolkit extensions
 static const __u32 CHANGE_MANAGER_UID = 10006;

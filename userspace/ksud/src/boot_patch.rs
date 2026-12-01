@@ -774,14 +774,14 @@ pub fn patch(args: BootPatchArgs) -> Result<()> {
             );
 
             println!("- Adding SenseiSU LKM");
-            let is_kernelsu_patched = cpio.exists("kernelsu.ko");
+            let is_kernelsu_patched = cpio.exists("ssu.ko");
 
             if !is_kernelsu_patched && cpio.exists("init") {
                 cpio.mv("init", "init.real")?;
             }
 
             cpio.add("init", CpioEntry::regular(0o755, ksu_init))?;
-            cpio.add("kernelsu.ko", CpioEntry::regular(0o755, kernelsu_ko))?;
+            cpio.add("ssu.ko", CpioEntry::regular(0o755, kernelsu_ko))?;
 
             #[cfg(target_os = "android")]
             if !is_kernelsu_patched
@@ -982,7 +982,7 @@ pub fn restore(args: BootRestoreArgs) -> Result<()> {
         };
 
     ensure!(
-        cpio.exists("kernelsu.ko"),
+        cpio.exists("ssu.ko"),
         "boot image is not patched by SenseiSU"
     );
 
@@ -1069,7 +1069,7 @@ fn rebuild_without_ksu(
     vendor_ramdisk_idx: Option<usize>,
 ) -> Result<Vec<u8>> {
     println!("- Removing SenseiSU from boot image");
-    cpio.rm("kernelsu.ko", false);
+    cpio.rm("ssu.ko", false);
     if cpio.exists("init.real") {
         cpio.mv("init.real", "init")?;
     }

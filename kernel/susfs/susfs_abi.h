@@ -3,7 +3,7 @@
  * susfs_abi.h - SUSFS kernel<->userspace ABI (supercall via reboot(2)).  Mirrors upstream
  * susfs_def.h + susfs.h layouts exactly, so the prebuilt ksu_susfs tool (and SukiSU's ksud
  * bindings) can drive this LKM unmodified; field order/types/sizes MUST match [repr(C)] there.
- * Wire protocol: syscall(SYS_reboot, 0xDEADBEEF, 0xFAFAFAFA, cmd_id, &mut payload); the
+ * Wire protocol: syscall(SYS_reboot, 0x53550001, 0x53550003, cmd_id, &mut payload); the
  * kernel writes payload.err back (0 = ok, else errno-style).
  */
 #ifndef __SUSFS_ABI_H
@@ -12,8 +12,8 @@
 #include <linux/types.h>
 #include <linux/utsname.h>	/* __NEW_UTS_LEN (struct st_susfs_uname) */
 
-#define KSU_INSTALL_MAGIC1 0xDEADBEEF
-#define SUSFS_MAGIC        0xFAFAFAFA
+#define KSU_INSTALL_MAGIC1 0x53550001
+#define SUSFS_MAGIC        0x53550003
 
 /* command IDs (shared with ksu_susfs / ksud; identical to upstream susfs_def.h, including the
  * ids upstream marks *deprecated* - defined for ABI completeness only, no handler wired,

@@ -137,14 +137,14 @@ fun DetectAuditScreen(navigator: DestinationsNavigator) {
                 val conf = buildString {
                     appendLine("# 反检测预设（由自查页生成）")
                     // 注意：不能隐藏 /data/ssu，否则管理器自己读不到配置
-                    appendLine("paths=/data/adb/modules|/data/adb/ksu/bin|/debug_ramdisk|/data/local/tmp")
+                    appendLine("paths=/data/adb/modules|/data/adb/ksu|/data/adb/ksu/bin|/data/adb/ksud|/debug_ramdisk|/data/local/tmp")
                     appendLine("uname_release=" + sh("uname -r"))
                     appendLine("uname_version=#1 SMP PREEMPT")
                     appendLine("cmdline=androidboot.verifiedbootstate=green androidboot.warranty_bit=0")
                     appendLine("avc_log_spoof=true")
                     appendLine("log_enabled=false")
                     appendLine("hide_sus_mnts=true")
-                    appendLine("hide_modules=kernelsu|susfs_guard_lkm")
+                    appendLine("hide_modules=kernelsu|ssu|susfs_guard_lkm")
                 }
                 val b64 = android.util.Base64.encodeToString(conf.toByteArray(), android.util.Base64.NO_WRAP)
                 ShellUtils.fastCmd("mkdir -p /data/ssu && echo $b64 | base64 -d > /data/ssu/susfs.conf")
