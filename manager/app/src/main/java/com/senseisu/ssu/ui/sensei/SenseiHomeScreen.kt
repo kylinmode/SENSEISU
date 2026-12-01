@@ -428,14 +428,15 @@ private fun HeroArt(hero: android.graphics.Bitmap?) {
             .fillMaxWidth()
             .height(186.dp)
             .clip(RoundedCornerShape(SenseiRadius))
-            .background(pal.paperTop),
+            .background(pal.card),
     ) {
         if (hero != null) {
             Image(
                 bitmap = hero.asImageBitmap(),
                 contentDescription = null,
-                contentScale = ContentScale.Crop,
-                alignment = Alignment.TopCenter,
+                // Fit 而不是 Crop：宁可留白也不能把人裁掉
+                contentScale = ContentScale.Fit,
+                alignment = Alignment.Center,
                 modifier = Modifier.fillMaxSize(),
             )
         } else {
