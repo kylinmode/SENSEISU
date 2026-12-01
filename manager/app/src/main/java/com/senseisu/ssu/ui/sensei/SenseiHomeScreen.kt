@@ -321,15 +321,6 @@ fun SenseiHomeScreen(navigator: DestinationsNavigator, bottomInnerPadding: Dp = 
             val myAppid = myUid % 100000
             val mgrAppid = remember { runCatching { com.senseisu.ssu.Natives.getManagerAppid() }.getOrDefault(-1) }
             val sigPrefix = remember { apkCertSha256(context) }
-            val ksudState = remember {
-                runCatching {
-                    val f = java.io.File("/data/adb/ksud")
-                    when {
-                        f.exists() -> "存在 ${f.length()} 字节"
-                        else -> "不存在"
-                    }
-                }.getOrDefault("不可见")
-            }
             InfoCard(
                 listOf(
                     "本 App AppID" to "$myAppid（uid $myUid）",
@@ -340,7 +331,6 @@ fun SenseiHomeScreen(navigator: DestinationsNavigator, bottomInnerPadding: Dp = 
                         else -> "❌ 不一致（驱动认的是 $mgrAppid）"
                     },
                     "APK 证书 SHA256" to if (sigPrefix.isBlank()) "读取失败" else sigPrefix,
-                    "/data/adb/ksud" to ksudState,
                 ),
             )
             RosterCard(studentBitmaps) { muse = it }
