@@ -471,17 +471,16 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("游戏隐身预设", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                     Text(
-                        "只隐藏敏感子目录（不藏整个 /data/adb），开挂载隐藏、隐藏模块名、伪装 uname。",
+                        "隐藏 Download、/data/adb、/data/local，开挂载隐藏、隐藏模块名、伪装 uname。",
                         fontSize = 11.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Button(
                         onClick = {
                             paths = listOf(
-                                "/data/adb/modules",
-                                "/data/adb/ksu",
-                                "/data/adb/ssu",
-                                "/data/local/tmp",
+                                "/storage/emulated/0/Download",
+                                "/data/adb",
+                                "/data/local",
                             )
                             hideMnts = true
                             val real = runCatching { ShellUtils.fastCmd("uname -r") }.getOrDefault("").trim()

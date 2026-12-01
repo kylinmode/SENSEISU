@@ -137,7 +137,7 @@ fun DetectAuditScreen(navigator: DestinationsNavigator) {
                 val conf = buildString {
                     appendLine("# 反检测预设（由自查页生成）")
                     // 注意：不能隐藏 /data/ssu，否则管理器自己读不到配置
-                    appendLine("paths=/storage/emulated/0/Download|/data/adb|/data/local")
+                    appendLine("paths=/data/adb/modules|/data/adb/ksu|/data/adb/ksu/bin|/data/adb/ksud|/debug_ramdisk|/data/local/tmp")
                     appendLine("uname_release=" + sh("uname -r"))
                     appendLine("uname_version=#1 SMP PREEMPT")
                     appendLine("cmdline=androidboot.verifiedbootstate=green androidboot.warranty_bit=0")
