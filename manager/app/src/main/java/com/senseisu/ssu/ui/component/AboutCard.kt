@@ -152,5 +152,25 @@ private fun AboutCardContent() {
                 .clickable { runCatching { uriHandler.openUri(PROJECT_URL) } }
                 .padding(top = 3.dp)
         )
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        // 官方频道：发布通知与反馈都在这里
+        Text(
+            text = "官方频道",
+            style = TextStyle(fontSize = 14.sp)
+        )
+        Text(
+            text = "https://t.me/TGSenSeiSU",
+            style = TextStyle(
+                fontSize = 14.sp,
+                color = linkColor,
+                textDecoration = TextDecoration.Underline
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { runCatching { uriHandler.openUri("https://t.me/TGSenSeiSU") } }
+                .padding(top = 3.dp)
+        )
     }
 }

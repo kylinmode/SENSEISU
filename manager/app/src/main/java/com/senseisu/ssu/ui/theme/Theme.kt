@@ -91,7 +91,7 @@ fun KernelSUTheme(
             else scene.palette
     ) {
         MaterialTheme(
-            colorScheme = colorScheme.sensei(darkTheme),
+            colorScheme = colorScheme.sensei(darkTheme, scene.palette),
             shapes = SenseiShapes,
             typography = Typography,
             content = content
@@ -151,27 +151,30 @@ private val SenseiShapes = androidx.compose.material3.Shapes(
     extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
 )
 
-private fun androidx.compose.material3.ColorScheme.sensei(dark: Boolean): androidx.compose.material3.ColorScheme =
+private fun androidx.compose.material3.ColorScheme.sensei(
+    dark: Boolean,
+    scene: com.senseisu.ssu.ui.sensei.SenseiPalette = com.senseisu.ssu.ui.sensei.LightSenseiPalette,
+): androidx.compose.material3.ColorScheme =
     if (!dark) copy(
-        primary = SenseiScheme.Sky,
+        primary = scene.sky,
         onPrimary = androidx.compose.ui.graphics.Color.White,
-        primaryContainer = SenseiScheme.SkySoft,
-        onPrimaryContainer = SenseiScheme.SkyDeep,
-        secondary = SenseiScheme.Pink,
-        secondaryContainer = SenseiScheme.PinkWash,
-        onSecondaryContainer = SenseiScheme.Ink,
-        background = SenseiScheme.Paper,
-        onBackground = SenseiScheme.Ink,
+        primaryContainer = scene.skySoft,
+        onPrimaryContainer = scene.skyDeep,
+        secondary = scene.pink,
+        secondaryContainer = scene.pinkWash,
+        onSecondaryContainer = scene.ink,
+        background = scene.paperTop,
+        onBackground = scene.ink,
         surface = androidx.compose.ui.graphics.Color.White,
-        onSurface = SenseiScheme.Ink,
-        surfaceVariant = SenseiScheme.PaperDeep,
-        onSurfaceVariant = SenseiScheme.InkSoft,
+        onSurface = scene.ink,
+        surfaceVariant = scene.paperBottom,
+        onSurfaceVariant = scene.inkSoft,
         surfaceContainer = androidx.compose.ui.graphics.Color.White,
-        surfaceContainerHigh = SenseiScheme.Paper,
-        surfaceContainerLow = SenseiScheme.Paper,
+        surfaceContainerHigh = scene.paperTop,
+        surfaceContainerLow = scene.paperTop,
         surfaceContainerLowest = androidx.compose.ui.graphics.Color.White,
-        surfaceContainerHighest = SenseiScheme.PaperDeep,
-        outline = SenseiScheme.SkySoft,
+        surfaceContainerHighest = scene.paperBottom,
+        outline = scene.skySoft,
     ) else copy(
         primary = SenseiScheme.Sky,
         onPrimary = androidx.compose.ui.graphics.Color.White,
