@@ -197,6 +197,23 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
 
     val modelEmpty = paths.isEmpty() && unameRelease.isBlank() && unameVersion.isBlank()
 
+    /**
+     * 直写 /proc 节点，改完立刻生效（和 GKI 模式同一套接口）。
+     *
+     * 为什么不走 ksud：ksud 每次都要重新读全量配置再逐条下发，慢且一改全刷。
+     * 这里只下发改动的那一条，进程存活时间也更短。
+     * 注意 sus_map 没有 proc 节点，仍要落回 ksud。
+     */
+    fun applyNode(node: String, content: String, label: String) {
+        scope.launch {
+            withContext(Dispatchers.IO) {
+                val safe = content.replace("'", "'\\''")
+                execKsudOutputRaw("echo '$safe' > /proc/$node")
+            }
+            log("$label → /proc/$node")
+        }
+    }
+
     fun exec(label: String, cmd: String, optimistic: (() -> Unit)? = null) {
         if (modelEmpty && cmd.startsWith("susfs apply")) {
             scope.launch { snackbar.showSnackbar("配置读不到（/data/ssu/susfs.conf 为空或被隐藏）") }
@@ -335,7 +352,7 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
                                 IconButton(onClick = {
                                     paths = paths - p
                                     setKey(ctx, "paths", paths.joinToString("|"))
-                                    exec("已从配置移除 $p", "susfs apply")
+                                    applyNode("susfs_path", "del $p", "取消隐藏 $p")
                                 }) {
                                     Icon(Icons.Filled.Close, contentDescription = "移除", modifier = Modifier.size(16.dp))
                                 }
@@ -343,7 +360,7 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
                         }
                     }
                     Text(
-                        "路径要真实存在；添加立即生效，移除需重启。",
+                        "路径要真实存在。添加和移除都即时生效，无需重启。",
                         fontSize = 11.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -405,8 +422,8 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
                         enabled = hasAvcFeature && !busy && !readFailed,
                     ) { on ->
                         avcSpoof = on
+                        applyNode("susfs_avc_spoof", if (on) "1" else "0", "AVC 伪装")
                         setKey(ctx, "avc_log_spoof", on.toString())
-                        exec("已保存（内核不支持该项）", "susfs apply")
                     }
 
                     ToggleRow(
@@ -416,8 +433,8 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
                         enabled = features.contains("CONFIG_KSU_SUSFS_ENABLE_LOG") && !busy && !readFailed,
                     ) { on ->
                         logEnabled = on
+                        applyNode("susfs_enable_log", if (on) "1" else "0", "内核日志")
                         setKey(ctx, "log_enabled", on.toString())
-                        exec("内核日志已${if (on) "开启" else "关闭"}", "susfs apply")
                     }
 
                     ToggleRow(
@@ -427,8 +444,8 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
                         enabled = features.contains("CONFIG_KSU_SUSFS_SUS_MOUNT") && !busy && !readFailed,
                     ) { on ->
                         hideMnts = on
+                        applyNode("susfs_hide_mounts", if (on) "1" else "0", "挂载隐藏")
                         setKey(ctx, "hide_sus_mnts", on.toString())
-                        exec("挂载隐藏已${if (on) "开启" else "关闭"}", "susfs apply")
                     }
                 }
             }
@@ -616,7 +633,7 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
                         showAdd = false
                         paths = (paths + p).distinct()
                         setKey(ctx, "paths", paths.joinToString("|"))
-                        exec("已隐藏 $p", "susfs apply")
+                        applyNode("susfs_path", "add $p", "隐藏 $p")
                     }
                 }) { Text("添加") }
             },
