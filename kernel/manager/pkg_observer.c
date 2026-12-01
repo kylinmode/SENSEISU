@@ -167,8 +167,6 @@ static unsigned long ssu_last_rescan;
 
 void ksu_request_manager_rescan(void)
 {
-	if (ksu_is_manager_appid_valid())
-		return;
 	if (time_before(jiffies, ssu_last_rescan + 3 * HZ))
 		return;
 	ssu_last_rescan = jiffies;
