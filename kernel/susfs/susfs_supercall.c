@@ -2,7 +2,7 @@
 /*
  * susfs_supercall.c - SUSFS supercall dispatcher (reboot(2) ABI).
  *
- * ksu_susfs (and SukiSU ksud) call syscall(SYS_reboot, 0x53550001, 0x53550003, cmd_id,
+ * ksu_susfs (and SukiSU ksud) call syscall(SYS_reboot, 0xDEADBEEF, 0xFAFAFAFA, cmd_id,
  * &payload) and the handler writes payload.err back.  Upstream SUSFS patches
  * kernel/reboot.c SYSCALL_DEFINE4 to branch into ksu_handle_sys_reboot(); an LKM cannot
  * patch that, so we kprobe __arm64_sys_reboot and match the magics ourselves.
@@ -197,7 +197,7 @@ static void susfs_tw_func(struct callback_head *cb)
  * command with `return -EINVAL` from ksu_handle_sys_reboot()
  * (KernelSU/10_enable_susfs_for_ksu.patch:2925-2926), and reboot.c's `if (ret) goto
  * orig_flow;` falls through to the real reboot path, whose magic check rejects
- * 0x53550001/0x53550003 with -EINVAL.  Upstream writes NOTHING to payload.err then, and 126
+ * 0xDEADBEEF/0xFAFAFAFA with -EINVAL.  Upstream writes NOTHING to payload.err then, and 126
  * (ERR_CMD_NOT_SUPPORTED) is a USERSPACE sentinel the ksu_susfs C tool pre-seeds and reads
  * back as "the kernel never handled this command" (ksu_susfs/jni/features/sus_map.c:51-53,
  * ksu_susfs/jni/includes/susfs_defs.h:16-18).  So an unknown command must NOT be hijacked:

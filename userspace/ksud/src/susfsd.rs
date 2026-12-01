@@ -4,8 +4,8 @@ use libc::{syscall, SYS_reboot, c_char};
 use log::{info, warn};
 
 // Constants from susfsd.c
-const KSU_INSTALL_MAGIC1: u64 = 0x53550001;
-const SUSFS_MAGIC: u64 = 0x53550003;
+const KSU_INSTALL_MAGIC1: u64 = 0xDEADBEEF;
+const SUSFS_MAGIC: u64 = 0xFAFAFAFA;
 
 const CMD_SUSFS_SHOW_VERSION: u64 = 0x555e1;
 const CMD_SUSFS_SHOW_ENABLED_FEATURES: u64 = 0x555e2;
