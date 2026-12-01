@@ -179,12 +179,14 @@ fun SenseiHomeScreen(navigator: DestinationsNavigator, bottomInnerPadding: Dp = 
         }
     }
 
-    val heroBitmap = remember {
+    // 立绘跟着场景走：优先取 scenes/hero_<场景>.webp，没有就退回通用的那张
+    val sceneForHero = SenseiSceneState.current
+    val heroBitmap = remember(sceneForHero) {
         runCatching {
-            context.assets.open("sensei/hero.webp").use { BitmapFactory.decodeStream(it) }
+            context.assets.open("sensei/scenes/hero_${sceneForHero.id}.webp")
+                .use { BitmapFactory.decodeStream(it) }
         }.getOrNull() ?: runCatching {
-            // 兼容旧包：万一 webp 没打进包，退回 png
-            context.assets.open("sensei/hero.png").use { BitmapFactory.decodeStream(it) }
+            context.assets.open("sensei/hero.webp").use { BitmapFactory.decodeStream(it) }
         }.getOrNull()
     }
     val studentBitmaps = remember {
