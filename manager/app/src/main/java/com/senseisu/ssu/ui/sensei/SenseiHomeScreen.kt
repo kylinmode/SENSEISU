@@ -234,7 +234,19 @@ fun SenseiHomeScreen(navigator: DestinationsNavigator, bottomInnerPadding: Dp = 
             )
             HeroArt(heroBitmap)
             WorkingStatusBar(state, onClick = { runCatching { navigator.navigate(InstallScreenDestination) } })
-            UpdateBanner(state)
+            SafeModeNotice()
+            UpdateBanner(state) { uri ->
+                // 拉起系统安装器，装完由用户自己决定是否重新修补
+                runCatching {
+                    context.startActivity(
+                        android.content.Intent(android.content.Intent.ACTION_VIEW).apply {
+                            setDataAndType(uri, "application/vnd.android.package-archive")
+                            addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                    )
+                }
+            }
 
             // 驱动版本与管理器期望不符时提示
             val expected = com.senseisu.ssu.BuildConfig.SSU_DRIVER_VERSION
@@ -492,8 +504,63 @@ private fun WorkingStatusBar(state: KernelState, onClick: () -> Unit = {}) {
 
 
 
+/**
+ * 安全模式提示：驱动进入 safemode 时模块不再加载，root 只保留管理能力。
+ * 这里把「发生了什么、怎么办」直接摆出来，不让用户自己猜。
+ */
 @Composable
-private fun UpdateBanner(state: KernelState) {
+private fun SafeModeNotice() {
+    val safeMode = remember { runCatching { com.senseisu.ssu.Natives.isSafeMode }.getOrDefault(false) }
+    if (!safeMode) return
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(SenseiRadius))
+            .background(Sensei.Amber.copy(alpha = 0.16f))
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                Icons.Filled.Warning,
+                contentDescription = null,
+                tint = Sensei.Amber,
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                "安全模式",
+                color = Sensei.Ink,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                "SAFE MODE",
+                color = Sensei.Amber,
+                fontFamily = com.senseisu.ssu.ui.theme.SenseiFont.Display,
+                fontSize = 9.sp,
+                letterSpacing = 1.4.sp,
+            )
+        }
+        Text(
+            "模块已全部暂停加载，root 只剩管理器可用。通常是连续崩溃或开机反复失败触发的保护。",
+            color = Sensei.InkSoft,
+            fontSize = 12.sp,
+            lineHeight = 18.sp,
+        )
+        Text(
+            "排查：卸载最近安装的模块 → 重启。重启后仍不恢复，说明触发条件还在，需要逐个禁用模块。",
+            color = Sensei.InkFaint,
+            fontSize = 11.sp,
+            lineHeight = 16.sp,
+        )
+    }
+}
+
+@Composable
+private fun UpdateBanner(state: KernelState, onInstall: (android.net.Uri) -> Unit) {
     // 真实检查 GitHub 上的最新 Release（仓库：kylinmode/SENSEISU）
     val latest by produceState(initialValue = com.senseisu.ssu.ui.util.module.LatestVersionInfo(), key1 = Unit) {
         value = withContext(kotlinx.coroutines.Dispatchers.IO) {
@@ -503,6 +570,17 @@ private fun UpdateBanner(state: KernelState) {
     }
     val hasUpdate = latest.versionCode > com.senseisu.ssu.BuildConfig.VERSION_CODE
     val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    // 只处理本次更新发起的下载，避免用户自己下东西时也被弹安装
+    var expectingUpdate by remember { mutableStateOf(false) }
+
+    // 下载完成 → 交给调用方拉起安装器；只处理本次更新发起的下载
+    com.senseisu.ssu.ui.util.DownloadListener(ctx) { uri ->
+        if (expectingUpdate) {
+            expectingUpdate = false
+            onInstall(uri)
+        }
+    }
 
     val text = when {
         state.loading -> "正在检查更新…"
@@ -516,8 +594,22 @@ private fun UpdateBanner(state: KernelState) {
             .background(if (hasUpdate) Sensei.PinkWash else Color.White.copy(alpha = 0.62f))
             .then(
                 if (hasUpdate) Modifier.clickable {
-                    latest.downloadUrl.takeIf { it.isNotBlank() }?.let {
-                        runCatching { uriHandler.openUri(it) }
+                    // 应用内下载，完成后由 DownloadListener 拉起安装器
+                    latest.downloadUrl.takeIf { it.isNotBlank() }?.let { url ->
+                        val name = "SenseiSU-${latest.versionTag.ifBlank { "update" }}.apk"
+                            .replace("/", "_").replace(":", "_")
+                        expectingUpdate = true
+                        runCatching {
+                            com.senseisu.ssu.ui.util.download(
+                                context = ctx,
+                                url = url,
+                                fileName = name,
+                                description = "SenseiSU 更新",
+                            )
+                        }.onFailure {
+                            // 下载器不可用时退回到浏览器
+                            runCatching { uriHandler.openUri(url) }
+                        }
                     }
                 } else Modifier
             )

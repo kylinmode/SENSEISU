@@ -56,7 +56,7 @@ fun download(
             fileName
         )
         .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-        .setMimeType("application/zip")
+        .setMimeType("application/vnd.android.package-archive")
         .setTitle(fileName)
         .setDescription(description)
 
@@ -149,10 +149,11 @@ fun DownloadListener(context: Context, onDownloaded: (Uri) -> Unit) {
                             cursor.getColumnIndex(DownloadManager.COLUMN_STATUS)
                         )
                         if (status == DownloadManager.STATUS_SUCCESSFUL) {
-                            val uri = cursor.getString(
-                                cursor.getColumnIndex(DownloadManager.COLUMN_LOCAL_URI)
-                            )
-                            onDownloaded(uri.toUri())
+                            // 必须用 getUriForDownloadedFile 拿 content://，
+                            // COLUMN_LOCAL_URI 是 file://，Android 7+ 拉起安装器会直接崩
+                            val uri = downloadManager.getUriForDownloadedFile(id)
+                                ?: cursor.getString(cursor.getColumnIndex(DownloadManager.COLUMN_LOCAL_URI))?.toUri()
+                            if (uri != null) onDownloaded(uri)
                         }
                     }
                 }
