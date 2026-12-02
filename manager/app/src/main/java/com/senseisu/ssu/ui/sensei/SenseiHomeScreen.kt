@@ -434,8 +434,8 @@ private fun HeroArt(hero: android.graphics.Bitmap?) {
             Image(
                 bitmap = hero.asImageBitmap(),
                 contentDescription = null,
-                // Fit 而不是 Crop：宁可留白也不能把人裁掉
-                contentScale = ContentScale.Fit,
+                // 图片已按容器比例裁好，Crop 不会二次裁切，人物能撑满
+                contentScale = ContentScale.Crop,
                 alignment = Alignment.Center,
                 modifier = Modifier.fillMaxSize(),
             )
