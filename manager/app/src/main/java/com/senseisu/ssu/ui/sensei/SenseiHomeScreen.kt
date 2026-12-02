@@ -426,7 +426,7 @@ private fun HeroArt(hero: android.graphics.Bitmap?) {
     Box(
         Modifier
             .fillMaxWidth()
-            .height(186.dp)
+            .height(220.dp)
             .clip(RoundedCornerShape(SenseiRadius))
             .background(pal.card),
     ) {
