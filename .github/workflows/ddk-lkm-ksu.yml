@@ -123,6 +123,21 @@ jobs:
         make O=$KDIR modules_prepare
         # Generate SELinux headers through Kbuild in this x86 output tree.
         make O=$KDIR security/selinux/built-in.a
+
+        # 把内核版本串洗成干净的 6.x.y：DDK 预生成的 utsrelease.h 里带着
+        # -4k-g<hash>-dirty，那个后缀会被写进模块 vermagic，真机内核直接拒载。
+        UTS=$KDIR/include/generated/utsrelease.h
+        if [ -f "$UTS" ]; then
+          CLEAN=$(grep -oE '"[0-9]+\.[0-9]+\.[0-9]+' "$UTS" | head -1 | tr -d '"')
+          echo "utsrelease: $(cat $UTS) -> \"$CLEAN\""
+          echo "#define UTS_RELEASE \"$CLEAN\"" > "$UTS"
+        fi
+        KREL=$KDIR/include/config/kernel.release
+        if [ -f "$KREL" ]; then
+          CLEAN2=$(grep -oE '^[0-9]+\.[0-9]+\.[0-9]+' "$KREL" | head -1)
+          echo "$CLEAN2" > "$KREL"
+        fi
+        grep -E 'UTS_RELEASE|LOCALVERSION' $KDIR/include/generated/utsrelease.h $KDIR/include/config/kernel.release 2>/dev/null | head -4
         popd
         
         echo "=== Building x64 kernelsu.ko for KMI: ${{ inputs.kmi }} ==="
