@@ -468,11 +468,33 @@ fun installBoot(
         Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
     cmd += " -o $downloadsDir"
 
+    // 直接安装（bootUri == null）时，产物只是中转，刷完就没用了。
+    // 先记下此刻已有的镜像名，事后只清本次新增的，不碰用户自己的文件。
+    val preexistingImgs: Set<String> = if (bootUri == null) {
+        runCatching {
+            downloadsDir.listFiles { f -> f.isFile && f.name.endsWith(".img", true) }
+                ?.map { it.name }?.toSet() ?: emptySet()
+        }.getOrDefault(emptySet())
+    } else emptySet()
+
     val result = flashWithIO("${getKsuDaemonPath()} $cmd", onStdout, onStderr)
     Log.i("KernelSU", "install boot result: ${result.isSuccess}")
 
     bootFile?.delete()
     lkmFile?.delete()
+
+    // 直接安装成功 → 清掉这次新生成的镜像，免得每次都在 Download 里堆一个
+    if (bootUri == null && result.isSuccess) {
+        runCatching {
+            downloadsDir.listFiles { f ->
+                f.isFile && f.name.endsWith(".img", true) && f.name !in preexistingImgs
+            }?.forEach { doomed ->
+                if (doomed.delete()) {
+                    Log.i("KernelSU", "removed transient image: ${doomed.name}")
+                }
+            }
+        }
+    }
 
     // if boot uri is empty, it is direct install, when success, we should show reboot button
     return FlashResult(result, bootUri == null && result.isSuccess)
