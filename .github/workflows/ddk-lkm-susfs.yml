@@ -51,6 +51,24 @@ jobs:
 
           echo "=== Build completed ==="
 
+        # 同样修补 vermagic，去掉 -4k-g*-dirty 后缀
+        KO=$(find . -name "*.ko" | head -1)
+        if [ -n "$KO" ]; then
+          python3 - "$KO" <<'PYEOF'
+import sys, re
+path = sys.argv[1]
+data = open(path, 'rb').read()
+m = re.search(rb'vermagic=([0-9]+\.[0-9]+\.[0-9]+)[^\x00]*', data)
+if m:
+    old = m.group(0); base = m.group(1).decode()
+    new = b'vermagic=' + base.encode() + b' SMP preempt mod_unload modversions'
+    if len(new) <= len(old):
+        data = data[:m.start()] + new + b'\x00' * (len(old) - len(new)) + data[m.end():]
+        open(path, 'wb').write(data)
+        print("vermagic ->", new.decode())
+PYEOF
+        fi
+
           if [ ! -f susfs_guard_lkm.ko ]; then
             echo "::error::susfs_guard_lkm.ko was not generated"
             exit 1

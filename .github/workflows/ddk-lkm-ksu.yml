@@ -67,6 +67,33 @@ jobs:
         
         echo "=== Build completed ==="
 
+        # 修补 vermagic：DDK 镜像里的源码树被打过补丁，setlocalversion 会追加
+        # -4k-g<hash>-dirty，真机内核加载时会因版本串不符而拒绝加载模块。
+        # 这里直接把二进制里的长版本串改回干净的 6.x.y，剩余字节用 \0 补齐。
+        KO=$(find . -name "*.ko" | head -1)
+        if [ -n "$KO" ]; then
+          python3 - "$KO" <<'PYEOF'
+import sys, re
+path = sys.argv[1]
+data = open(path, 'rb').read()
+m = re.search(rb'vermagic=([0-9]+\.[0-9]+\.[0-9]+)[^\x00]*', data)
+if not m:
+    print("vermagic not found"); sys.exit(0)
+old = m.group(0)
+base = m.group(1).decode()
+# 保留内核特性标记，去掉本地版本后缀与架构后缀
+tail = b' SMP preempt mod_unload modversions'
+new = b'vermagic=' + base.encode() + tail
+if len(new) > len(old):
+    print("cannot shrink-safe replace"); sys.exit(0)
+patched = new + b'\x00' * (len(old) - len(new))
+data = data[:m.start()] + patched + data[m.end():]
+open(path, 'wb').write(data)
+print("vermagic:", old[:60].decode(errors='replace'))
+print("     -> :", new.decode())
+PYEOF
+        fi
+
         # Create output directory in GitHub workspace
         OUT_DIR=/github/workspace/out/aarch64
         mkdir -p $OUT_DIR
