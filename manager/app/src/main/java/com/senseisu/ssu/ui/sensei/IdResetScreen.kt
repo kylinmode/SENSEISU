@@ -155,25 +155,14 @@ fun IdResetContent() {
 
                     if (selected != null) {
                         HorizontalDivider()
-                        Button(
-                            onClick = {
-                                busy = true
-                                scope.launch {
-                                    val out = withContext(Dispatchers.IO) { resetAppIdentity(selected!!.pkg) }
-                                    busy = false
-                                    notice = out
-                                }
-                            },
-                            enabled = !busy,
-                            shape = RoundedCornerShape(SenseiRadiusInner),
-                        ) { Text("重置设备绑定信息") }
                         Text(
-                            "只删与应用身份相关的缓存文件，聊天记录、存档等用户数据不动。",
+                            "应用 ID（AAID）由应用在首次运行时自行生成，只有清掉它的数据才会重新生成。",
                             fontSize = 10.sp,
                             color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
                         )
 
-                        OutlinedButton(
+                        // 主操作：真正能重置 AAID 的那条
+                        Button(
                             onClick = {
                                 busy = true
                                 scope.launch {
@@ -184,11 +173,32 @@ fun IdResetContent() {
                             },
                             enabled = !busy,
                             shape = RoundedCornerShape(SenseiRadiusInner),
-                        ) { Text("彻底清空应用数据") }
+                        ) { Text(if (busy) "处理中…" else "重置应用 ID") }
                         Text(
-                            "等同系统里「清除数据」，登录状态与本地存档都会丢失，不可恢复。",
+                            "等同系统「清除数据」。应用下次启动会当作全新安装，重新生成 32 位 AAID。登录状态与本地存档会一并丢失。",
                             fontSize = 10.sp,
                             color = androidx.compose.material3.MaterialTheme.colorScheme.error,
+                        )
+
+                        Spacer(Modifier.height(4.dp))
+
+                        // 次操作：温和，但不保证 AAID 变化
+                        OutlinedButton(
+                            onClick = {
+                                busy = true
+                                scope.launch {
+                                    val out = withContext(Dispatchers.IO) { resetAppIdentity(selected!!.pkg) }
+                                    busy = false
+                                    notice = out
+                                }
+                            },
+                            enabled = !busy,
+                            shape = RoundedCornerShape(SenseiRadiusInner),
+                        ) { Text("只清身份缓存") }
+                        Text(
+                            "只删名字里带 device / uuid / install 的缓存文件，保留用户数据。因为 AAID 可能存放在数据库或加密配置里，这条**不保证** AAID 真的变了。",
+                            fontSize = 10.sp,
+                            color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
