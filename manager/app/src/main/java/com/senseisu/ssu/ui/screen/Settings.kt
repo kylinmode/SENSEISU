@@ -1087,6 +1087,38 @@ private fun AppSettingsCard(
             }
 
 
+            var showIdReset by remember { mutableStateOf(false) }
+            ListItem(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable { showIdReset = true },
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                leadingContent = { Icon(Icons.Filled.Fingerprint, null) },
+                headlineContent = {
+                    Text(
+                        text = "ID 重置",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                },
+                supportingContent = { Text("重置广告标识符，自定义或随机设备 ID") }
+            )
+            if (showIdReset) {
+                AlertDialog(
+                    onDismissRequest = { showIdReset = false },
+                    title = { Text("ID 重置") },
+                    text = {
+                        androidx.compose.foundation.layout.Box(
+                            Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState())
+                        ) { com.senseisu.ssu.ui.sensei.IdResetContent() }
+                    },
+                    confirmButton = {
+                        TextButton(onClick = { showIdReset = false }) { Text("关闭") }
+                    },
+                )
+            }
+
             ListItem(
                 modifier = Modifier
                     .fillMaxWidth()
