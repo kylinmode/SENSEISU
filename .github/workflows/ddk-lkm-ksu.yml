@@ -120,6 +120,10 @@ jobs:
         if [ "$kmi" == "android16-6.12" ] || [ "$kmi" == "android17-6.18" ]; then
             scripts/config --file $KDIR/.config -e CONFIG_CFI_ICALL_NORMALIZE_INTEGERS
         fi
+        # 关掉自动追加 git 描述：否则版本串会变成 6.6.127-4k-g<hash>-dirty，
+        # 这个后缀进 vermagic 后，真机内核会拒绝加载模块。
+        scripts/config --file $KDIR/.config -d LOCALVERSION_AUTO
+        scripts/config --file $KDIR/.config --set-str LOCALVERSION ""
         make O=$KDIR modules_prepare
         # Generate SELinux headers through Kbuild in this x86 output tree.
         make O=$KDIR security/selinux/built-in.a
