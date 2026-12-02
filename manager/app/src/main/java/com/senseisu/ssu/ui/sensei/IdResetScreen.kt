@@ -82,27 +82,23 @@ fun IdResetContent() {
                 Text(notice, color = Sensei.InkSoft, fontSize = 12.sp)
             }
 
-            // ── ① 广告标识符 ───────────────────────────
+            // ── ① 重置设备标识符（广告 ID）─────────────
             Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(SenseiRadius)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("广告标识符", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                    Text("重置设备标识符", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                     Text(
-                        "当前值",
+                        "重置后系统会生成新的广告标识符（AAID）。已授予跟踪权限的应用读取到的值随之改变。",
                         fontSize = 11.sp,
                         color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    Text("当前", fontSize = 11.sp, color = Sensei.InkSoft)
                     Text(adId, fontSize = 12.sp, color = Sensei.Ink)
                     HorizontalDivider()
-                    Text(
-                        "重置后广告 ID 会重新生成，已安装的应用读取到的值随之变化。部分机型需重启后生效。",
-                        fontSize = 11.sp,
-                        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
                     Button(
                         onClick = {
                             busy = true
                             scope.launch {
-                                val out = withContext(Dispatchers.IO) { resetAdId() }
+                                val out = withContext(Dispatchers.IO) { resetAdvertisingId() }
                                 busy = false
                                 notice = out
                                 reload()
@@ -110,16 +106,16 @@ fun IdResetContent() {
                         },
                         enabled = !busy,
                         shape = RoundedCornerShape(SenseiRadiusInner),
-                    ) { Text(if (busy) "处理中…" else "重置广告标识符") }
+                    ) { Text(if (busy) "处理中…" else "重置设备标识符") }
                 }
             }
 
-            // ── ② 按应用 AAID ─────────────────────────
+            // ── ② 重置应用 ID ─────────────────────────
             Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(SenseiRadius)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("应用 AAID", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                    Text("重置应用 ID", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                     Text(
-                        "给选中的应用单独指定广告 ID，可自定义或随机生成。",
+                        "清除应用保存的设备绑定信息，让它把本机当成一台新设备。选择应用后可选两种力度。",
                         fontSize = 11.sp,
                         color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -140,9 +136,7 @@ fun IdResetContent() {
                         }
                         if (expanded) {
                             Column(
-                                Modifier
-                                    .heightIn(max = 200.dp)
-                                    .verticalScroll(rememberScrollState()),
+                                Modifier.heightIn(max = 220.dp).verticalScroll(rememberScrollState()),
                             ) {
                                 apps.forEach { app ->
                                     Text(
@@ -151,11 +145,7 @@ fun IdResetContent() {
                                         color = Sensei.Ink,
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .clickable {
-                                                selected = app
-                                                custom = savedAaids[app.pkg].orEmpty()
-                                                expanded = false
-                                            }
+                                            .clickable { selected = app; expanded = false }
                                             .padding(vertical = 7.dp),
                                     )
                                 }
@@ -165,53 +155,40 @@ fun IdResetContent() {
 
                     if (selected != null) {
                         HorizontalDivider()
-                        Text("该应用当前 AAID", fontSize = 11.sp, color = Sensei.InkSoft)
-                        Text(
-                            savedAaids[selected!!.pkg] ?: "未设置（跟随系统）",
-                            fontSize = 12.sp,
-                            color = Sensei.Ink,
-                        )
-                        OutlinedTextField(
-                            value = custom,
-                            onValueChange = { custom = it.trim().take(36) },
-                            placeholder = { Text("标准 UUID 格式，留空则随机", fontSize = 11.sp) },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth(),
+                        Button(
+                            onClick = {
+                                busy = true
+                                scope.launch {
+                                    val out = withContext(Dispatchers.IO) { resetAppIdentity(selected!!.pkg) }
+                                    busy = false
+                                    notice = out
+                                }
+                            },
+                            enabled = !busy,
                             shape = RoundedCornerShape(SenseiRadiusInner),
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(
-                                onClick = {
-                                    val v = custom.ifBlank { java.util.UUID.randomUUID().toString() }
-                                    savedAaids = savedAaids + (selected!!.pkg to v)
-                                    persistAaids(ctx, savedAaids)
-                                    custom = v
-                                    notice = "已保存 ${selected!!.label} 的 AAID"
-                                },
-                                shape = RoundedCornerShape(SenseiRadiusInner),
-                            ) { Text(if (custom.isBlank()) "随机并保存" else "保存") }
-
-                            OutlinedButton(
-                                onClick = { custom = java.util.UUID.randomUUID().toString() },
-                                shape = RoundedCornerShape(SenseiRadiusInner),
-                            ) { Text("生成随机") }
-
-                            if (savedAaids.containsKey(selected!!.pkg)) {
-                                TextButton(
-                                    onClick = {
-                                        savedAaids = savedAaids - selected!!.pkg
-                                        persistAaids(ctx, savedAaids)
-                                        custom = ""
-                                        notice = "已清除 ${selected!!.label} 的 AAID"
-                                    },
-                                ) { Text("清除", fontSize = 12.sp) }
-                            }
-                        }
+                        ) { Text("重置设备绑定信息") }
                         Text(
-                            "说明：AAID 由 GMS 统一发放，按应用覆盖需要配合 hook 模块才能实际生效。" +
-                                "这里的记录会保存在本地配置中，供后续接入使用。",
+                            "只删与应用身份相关的缓存文件，聊天记录、存档等用户数据不动。",
                             fontSize = 10.sp,
                             color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+
+                        OutlinedButton(
+                            onClick = {
+                                busy = true
+                                scope.launch {
+                                    val out = withContext(Dispatchers.IO) { clearAppData(selected!!.pkg) }
+                                    busy = false
+                                    notice = out
+                                }
+                            },
+                            enabled = !busy,
+                            shape = RoundedCornerShape(SenseiRadiusInner),
+                        ) { Text("彻底清空应用数据") }
+                        Text(
+                            "等同系统里「清除数据」，登录状态与本地存档都会丢失，不可恢复。",
+                            fontSize = 10.sp,
+                            color = androidx.compose.material3.MaterialTheme.colorScheme.error,
                         )
                     }
                 }
@@ -219,42 +196,58 @@ fun IdResetContent() {
         }
 }
 
-/** 读广告 ID；读不到就说明该机没有 GMS 或没有 OAID 服务 */
+/** 读广告 ID：优先看 GMS 缓存，其次看系统属性 */
 private fun readAdId(ctx: Context): String {
-    // GMS 的广告 ID 存在 shared_prefs 里，读不到就用 shell 探一下
     val gms = ShellUtils.fastCmd(
         "ls /data/data/com.google.android.gms/shared_prefs/ 2>/dev/null | grep -i ad_id"
     ).trim()
-    if (gms.isNotBlank()) return "GMS 已找到广告 ID 缓存"
-    val oaid = ShellUtils.fastCmd("getprop ro.miui.region 2>/dev/null").trim()
-    return if (oaid.isNotBlank()) "系统广告 ID 服务可用" else "未检测到广告 ID 服务"
+    val sys = ShellUtils.fastCmd(
+        "settings get secure advertising_id 2>/dev/null"
+    ).trim()
+    return when {
+        sys.isNotBlank() && sys != "null" -> sys
+        gms.isNotBlank() -> "系统广告 ID 服务可用（缓存已存在）"
+        else -> "未检测到广告 ID 服务"
+    }
 }
 
-/** 清掉广告 ID 的本地缓存，让系统下次重新生成 */
-private fun resetAdId(): String {
+/**
+ * 重置设备标识符（广告 ID）。
+ * 做法：清掉 GMS 与系统侧的广告 ID 记录，强制停止 GMS，让下次启动重新生成。
+ */
+private fun resetAdvertisingId(): String {
     val cmds = listOf(
+        "settings delete secure advertising_id",
         "rm -f /data/data/com.google.android.gms/shared_prefs/AdId*.xml",
         "rm -f /data/data/com.google.android.gms/shared_prefs/*ad_id*.xml",
         "rm -f /data/data/com.google.android.gms/files/adid*",
+        "rm -rf /data/data/com.google.android.gms/files/admob*",
         "am force-stop com.google.android.gms",
     )
-    val r = cmds.joinToString("; ") { "$it 2>/dev/null" }
-    ShellUtils.fastCmd(r)
-    return "广告标识符缓存已清除，重启后重新生成"
+    ShellUtils.fastCmd(cmds.joinToString("; ") { "$it 2>/dev/null" })
+    return "设备标识符已重置，重启后生效"
 }
 
-/** 写 Android ID；settings 命令需要 root */
-private fun applyAndroidId(value: String): String {
-    val out = ShellUtils.fastCmd("settings put secure android_id $value 2>&1").trim()
-    return if (out.isBlank()) "已写入 $value，重启后生效" else "写入失败：$out"
+/**
+ * 重置应用 ID：只删与应用身份相关的文件，不碰用户数据。
+ * 覆盖常见的设备绑定落点：shared_prefs 里的 id 缓存、files 下的设备标识、缓存目录里的指纹。
+ */
+private fun resetAppIdentity(pkg: String): String {
+    val cmds = listOf(
+        "find /data/data/$pkg/shared_prefs -maxdepth 1 -type f \\( -iname '*device*' -o -iname '*id*' -o -iname '*uuid*' -o -iname '*install*' \\) -delete",
+        "find /data/data/$pkg/files -maxdepth 2 -type f \\( -iname '*device_id*' -o -iname '*uuid*' -o -iname '*install_id*' -o -iname '*android_id*' \\) -delete",
+        "rm -rf /data/data/$pkg/cache/* 2>/dev/null",
+        "am force-stop $pkg",
+    )
+    val out = ShellUtils.fastCmd(cmds.joinToString("; ") { "$it 2>/dev/null" }).trim()
+    return if (out.isBlank()) "已重置 $pkg 的设备绑定信息" else "部分文件未能删除：$out"
 }
 
-/** 生成 16 位十六进制随机 ID，与系统格式一致 */
-private fun randomAndroidId(): String {
-    val chars = "0123456789abcdef"
-    return (1..16).map { chars.random() }.joinToString("")
+/** 彻底清空应用数据（等同系统「清除数据」） */
+private fun clearAppData(pkg: String): String {
+    val out = ShellUtils.fastCmd("pm clear $pkg 2>&1").trim()
+    return if (out.contains("Success", true)) "已清空 $pkg 的全部数据" else "清除失败：$out"
 }
-
 
 data class AppEntry(val label: String, val pkg: String)
 
