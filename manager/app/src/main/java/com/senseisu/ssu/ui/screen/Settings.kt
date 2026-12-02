@@ -1093,27 +1093,6 @@ private fun AppSettingsCard(
                     .clip(RoundedCornerShape(8.dp))
                     .clickable {
                         navigator.navigate(
-                            com.ramcosta.composedestinations.generated.destinations.DetectAuditScreenDestination
-                        )
-                    },
-                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                leadingContent = { Icon(Icons.Filled.VisibilityOff, null) },
-                headlineContent = {
-                    Text(
-                        text = "反检测自查",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                },
-                supportingContent = { Text("按 ACE 检测面逐项自查，并一键加固") }
-            )
-
-            ListItem(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable {
-                        navigator.navigate(
                             com.ramcosta.composedestinations.generated.destinations.SusfsPanelScreenDestination
                         )
                     },
