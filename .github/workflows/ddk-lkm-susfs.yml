@@ -44,7 +44,10 @@ jobs:
 
           echo "=== Building susfs_guard_lkm.ko for KMI: ${{ inputs.kmi }} ==="
 
-          make -k -C "$KDIR" M="$PWD" ARCH=arm64 CC=clang LLVM=1 LLVM_IAS=1 modules -j"$(nproc)"
+          # 同样清掉 LOCALVERSION，否则 vermagic 带 -4k-g*-dirty，真机加载会失败
+          make -k -C "$KDIR" M="$PWD" ARCH=arm64 CC=clang LLVM=1 LLVM_IAS=1 \
+            LOCALVERSION= KBUILD_BUILD_VERSION=0 KBUILD_BUILD_TIMESTAMP=1970-01-01 \
+            modules -j"$(nproc)"
 
           echo "=== Build completed ==="
 

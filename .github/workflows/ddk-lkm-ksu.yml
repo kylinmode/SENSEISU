@@ -140,10 +140,14 @@ jobs:
         
         MDIR=$(realpath .)
 
+        # LOCALVERSION= 必须清空：DDK 的 .config 会带上 -4k-g<hash>-dirty，
+        # 那个后缀会写进 vermagic，真机上内核直接拒绝加载模块。
+        VERSION_ARGS="LOCALVERSION= KBUILD_BUILD_VERSION=0 KBUILD_BUILD_TIMESTAMP=1970-01-01"
+
         if [ "$kmi" == "android17-6.18" ]; then
-          make -C $KDIR M=$MDIR MO=$MDIR compile_commands.json modules CONFIG_KSU=m CONFIG_KSU_X86_PATCH_SYSCALL_DISPATCHER=y $EXTRA_ARGS
+          make -C $KDIR M=$MDIR MO=$MDIR compile_commands.json modules CONFIG_KSU=m CONFIG_KSU_X86_PATCH_SYSCALL_DISPATCHER=y $VERSION_ARGS $EXTRA_ARGS
         else
-          make -C $KDIR M=$MDIR src=$MDIR compile_commands.json modules CONFIG_KSU=m CONFIG_KSU_X86_PATCH_SYSCALL_DISPATCHER=y $EXTRA_ARGS
+          make -C $KDIR M=$MDIR src=$MDIR compile_commands.json modules CONFIG_KSU=m CONFIG_KSU_X86_PATCH_SYSCALL_DISPATCHER=y $VERSION_ARGS $EXTRA_ARGS
         fi
         
         echo "=== Build completed ==="
