@@ -211,7 +211,8 @@ static int __init susfs_init(void)
      * operator greps for, so it stays unconditional even for a silent load - otherwise
      * "loaded but logging off" is indistinguishable from "not loaded".  The prefix comes
      * from pr_fmt (susfs_log.h), so the message must not repeat it. */
-    pr_info("loaded. This module is filtered out of /proc/modules for every caller including root, so `lsmod | grep susfs` stays empty - check /sys/module/%s instead (a second insmod fails with -EEXIST while it is loaded).\n",
+    /* 默认不打印：这条会泄漏模块名，属于 dmesg 指纹。需要时用 /proc/susfs_enable_log 打开。 */
+    SUSFS_LOGI("loaded. This module is filtered out of /proc/modules for every caller including root, so `lsmod | grep susfs` stays empty - check /sys/module/%s instead (a second insmod fails with -EEXIST while it is loaded).\n",
             SUSFS_LKM_MODULE_NAME);
 
     return 0;

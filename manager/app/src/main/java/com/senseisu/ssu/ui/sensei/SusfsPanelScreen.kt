@@ -48,10 +48,10 @@ private fun readConfText(ctx: android.content.Context): String {
     }
     // 一次性迁移：旧位置还有配置就搬过来（之后只用私有目录）
     runCatching {
-        val legacy = ShellUtils.fastCmd("cat /data/ssu/susfs.conf 2>/dev/null")
+        val legacy = ""
         if (legacy.isNotBlank()) {
             f.writeText(legacy)
-            ShellUtils.fastCmd("rm -rf /data/ssu /data/adb/ssu")
+            ShellUtils.fastCmd("rm -rf /data/ssu /data/adb/ssu 2>/dev/null")
             return legacy
         }
     }
@@ -87,13 +87,16 @@ private fun setKey(ctx: android.content.Context, key: String, value: String): Bo
 
 /** 按界面状态整份写入（不依赖读文件，避免读失败导致清空） */
 
+/**
+ * 操作日志：不再落盘。
+ *
+ * 原先写到 /data/ssu/susfs.log，那个目录本身就是 root 指纹
+ * （普通应用一看 /data/ssu 就知道装了隐藏类模块），
+ * 所以这里改成空实现，只保留函数签名避免改动所有调用点。
+ */
+@Suppress("UNUSED_PARAMETER")
 private fun log(msg: String) {
-    val b64 = android.util.Base64.encodeToString(
-        ("[${System.currentTimeMillis()}] $msg\n").toByteArray(), android.util.Base64.NO_WRAP
-    )
-    runCatching {
-        ShellUtils.fastCmd("mkdir -p /data/ssu && echo $b64 | base64 -d >> /data/ssu/susfs.log")
-    }
+    // 有意留空
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -128,8 +131,9 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
     var hideModulesUnsupported by remember { mutableStateOf(false) }
 
     fun selfProtect() {
-        // 不能隐藏自己的配置目录，否则下次读不到配置（表现为"重置"）
-        val bad = listOf("/data/ssu", "/data/ssu/", "/data/ssu/susfs.conf")
+        // 配置放在应用私有目录，不涉及 /data/ssu；
+        // 这里只保留一条防御：别把自身数据目录塞进隐藏列表。
+        val bad = listOf("/data/data/com.senseisu.ssu", "/data/user/0/com.senseisu.ssu")
         if (paths.any { it in bad }) {
             val clean = paths.filter { it !in bad }
             val text = readConfText(ctx)
@@ -216,7 +220,7 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
 
     fun exec(label: String, cmd: String, optimistic: (() -> Unit)? = null) {
         if (modelEmpty && cmd.startsWith("susfs apply")) {
-            scope.launch { snackbar.showSnackbar("配置读不到（/data/ssu/susfs.conf 为空或被隐藏）") }
+            scope.launch { snackbar.showSnackbar("配置读不到（应用私有目录下的 susfs.conf 为空）") }
             return
         }
         busy = true
@@ -580,7 +584,6 @@ fun SusfsPanelScreen(navigator: DestinationsNavigator) {
                                 "id", "uname -r",
                                 "$k susfs version", "$k susfs variant", "$k susfs features",
                                 "$k susfs config", "cat /data/data/com.senseisu.ssu/files/susfs.conf 2>/dev/null",
-                                "cat /data/ssu/susfs.log 2>/dev/null | tail -30",
                                 "lsmod | grep -i susfs", "ls -l /data/adb/modules/ | head -20",
                             )
                             val body = buildString {

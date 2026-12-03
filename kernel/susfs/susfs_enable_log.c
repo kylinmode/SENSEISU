@@ -14,7 +14,9 @@
 #include "susfs_log.h"
 #include "susfs.h"	/* susfs_expose_proc */
 
-static bool log_enabled = true;
+/* 默认静默：dmesg 里的 "susfs_guard_lkm: ..." 本身就是 root 指纹，
+ * 需要排查时再通过 /proc/susfs_enable_log 临时打开。 */
+static bool log_enabled = false;
 
 /* Load-time switch, read-only in sysfs; the runtime switch is the /proc node and the supercall, the interfaces
  * upstream's userspace drives (ksud insmod ... enable_log=0).  A load that starts silent is the only state in
