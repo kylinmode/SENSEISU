@@ -1144,6 +1144,27 @@ private fun AppSettingsCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(8.dp))
+                    .clickable {
+                        navigator.navigate(
+                            com.ramcosta.composedestinations.generated.destinations.JailbreakScreenDestination
+                        )
+                    },
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                leadingContent = { Icon(Icons.Filled.Bolt, null) },
+                headlineContent = {
+                    Text(
+                        text = "越狱模式",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                },
+                supportingContent = { Text("临时 root · 免刷机 · 重启失效") }
+            )
+
+            ListItem(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(8.dp))
                     .clickable { aboutDialog.show() },
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                 leadingContent = { Icon(Icons.Outlined.ContactPage, null) },

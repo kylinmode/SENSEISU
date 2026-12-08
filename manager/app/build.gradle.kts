@@ -60,9 +60,11 @@ android {
         }
     }
 
-    externalNativeBuild {
-        cmake {
-            path = file("src/main/cpp/CMakeLists.txt")
+    // 本机 arm64 环境无法运行 Google 的 x86_64 NDK/CMake（无 binfmt），
+    // 改为直接使用系统 clang 预编译好的 jniLibs（见 libs-prebuilt/）。
+    sourceSets {
+        getByName("main") {
+            jniLibs.srcDir(file("libs-prebuilt"))
         }
     }
 
@@ -138,6 +140,9 @@ dependencies {
     implementation(libs.com.github.topjohnwu.libsu.core)
     implementation(libs.com.github.topjohnwu.libsu.service)
     implementation(libs.com.github.topjohnwu.libsu.io)
+    implementation(libs.stellar.api)
+    implementation(libs.bcprov)
+    implementation(libs.bcpkix)
 
     implementation(libs.dev.rikka.rikkax.parcelablelist)
 

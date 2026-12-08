@@ -33,6 +33,8 @@ class KernelSUApplication : Application(), ViewModelStoreOwner {
         super.onCreate()
         LocaleHelper.migrateLegacyLocale(this)
         ksuApp = this
+        // 越狱模块的 ADB 配对链路需要全局 Context（密钥库、设置、mDNS 都用得到）
+        com.senseisu.ssu.ui.sensei.adb.attachApplication(this)
         Shell.setDefaultBuilder(createRootShellBuilder(true))
         Shell.enableVerboseLogging = BuildConfig.DEBUG
 

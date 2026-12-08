@@ -16,6 +16,8 @@ appiconloader-coil = "1.5.0"
 parcelablelist = "2.0.1"
 ndk = "29.0.14206865"
 libsu = "6.0.0"
+stellar-api = "1.0.3"
+bouncycastle = "1.78.1"
 apksign = "1.4"
 cmaker = "1.2"
 haze = "1.7.1"
@@ -35,6 +37,10 @@ lsplugin-apksign = { id = "org.lsposed.lsplugin.apksign", version.ref = "apksign
 lsplugin-cmaker = { id = "org.lsposed.lsplugin.cmaker", version.ref = "cmaker" }
 
 [libraries]
+stellar-api = { module = "com.github.roro2239:Stellar-API", version.ref = "stellar-api" }
+bcprov = { module = "org.bouncycastle:bcprov-jdk18on", version.ref = "bouncycastle" }
+bcpkix = { module = "org.bouncycastle:bcpkix-jdk18on", version.ref = "bouncycastle" }
+
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activity-compose" }
 
 androidx-navigation-compose = { group = "androidx.navigation", name = "navigation-compose", version.ref = "navigation" }

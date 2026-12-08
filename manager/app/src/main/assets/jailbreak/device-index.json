@@ -1,0 +1,1442 @@
+{
+"generated_from": "uhidroot + supported-devices.md",
+"cve": "CVE-2026-99491",
+"devices": {
+"PJZ110": {
+"name": "一加 13",
+"status": "verified"
+},
+"PKH110": {
+"name": "OPPO Find N5",
+"status": "offline"
+},
+"PKH120": {
+"name": "OPPO Find N5 卫星通信版",
+"status": "offline"
+},
+"PKJ110": {
+"name": "OPPO Find X8 Ultra",
+"status": "offline"
+},
+"PKR110": {
+"name": "一加 Ace 5 Pro",
+"status": "offline"
+},
+"PKU110": {
+"name": "OPPO Find X8 Ultra 卫星通信版",
+"status": "offline"
+},
+"PKX110": {
+"name": "一加 13T",
+"status": "offline"
+},
+"PLQ110": {
+"name": "一加 Ace 6",
+"status": "offline"
+}
+},
+"profiles": [
+{
+"file": "g00d81d97d759.json",
+"hash": "00d81d97d759",
+"kernel": "6.1.157",
+"release": "6.1.157-android14-11-o-g00d81d97d759",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g013ec21bba94.json",
+"hash": "013ec21bba94",
+"kernel": "6.6.30",
+"release": "6.6.30-android15-8-g013ec21bba94-abogki383916444-4k",
+"devices": [
+"PJZ110",
+"PKJ110",
+"PKR110",
+"PKU110"
+],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g020d1a1b581b.json",
+"hash": "020d1a1b581b",
+"kernel": "6.1.57",
+"release": "6.1.57-android14-11-o-g020d1a1b581b",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g0261dbe3cf7e.json",
+"hash": "0261dbe3cf7e",
+"kernel": "6.6.30",
+"release": "6.6.30-android15-8-g0261dbe3cf7e-ab12786384-4k",
+"devices": [
+"OPD2413",
+"OPD2415",
+"PKH110",
+"PKH120"
+],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g03734e3049cb.json",
+"hash": "03734e3049cb",
+"kernel": "6.6.30",
+"release": "6.6.30-android15-8-g03734e3049cb-ab12479134-4k",
+"devices": [
+"PJZ110"
+],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g067e031c688b.json",
+"hash": "067e031c688b",
+"kernel": "6.1.75",
+"release": "6.1.75-android14-11-o-g067e031c688b",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g06ac81e30674.json",
+"hash": "06ac81e30674",
+"kernel": "6.1.118",
+"release": "6.1.118-android14-11-o-g06ac81e30674",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g06c41a4a6e98.json",
+"hash": "06c41a4a6e98",
+"kernel": "6.6.30",
+"release": "6.6.30-android15-8-g06c41a4a6e98-abogki395793266-4k",
+"devices": [
+"PKX110"
+],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g078893654f61.json",
+"hash": "078893654f61",
+"kernel": "6.1.25",
+"release": "6.1.25-android14-11-o-g078893654f61",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g079e718b8e1d.json",
+"hash": "079e718b8e1d",
+"kernel": "6.1.25",
+"release": "6.1.25-android14-11-o-g079e718b8e1d",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g096cdb6ecefc.json",
+"hash": "096cdb6ecefc",
+"kernel": "6.6.89",
+"release": "6.6.89-android15-8-g096cdb6ecefc-ab14358676-4k",
+"devices": [
+"OPD2409",
+"OPD2413",
+"PKH110"
+],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g09f33b98befa.json",
+"hash": "09f33b98befa",
+"kernel": "6.1.75",
+"release": "6.1.75-android14-11-o-g09f33b98befa",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g0aeac906dfe9.json",
+"hash": "0aeac906dfe9",
+"kernel": "6.1.75",
+"release": "6.1.75-android14-11-o-g0aeac906dfe9",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g0d3869c3e9ca.json",
+"hash": "0d3869c3e9ca",
+"kernel": "6.1.25",
+"release": "6.1.25-android14-11-o-g0d3869c3e9ca",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g1132d864665d.json",
+"hash": "1132d864665d",
+"kernel": "6.1.75",
+"release": "6.1.75-android14-11-o-g1132d864665d",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g12ae2ca3ddd1.json",
+"hash": "12ae2ca3ddd1",
+"kernel": "6.1.75",
+"release": "6.1.75-android14-11-o-g12ae2ca3ddd1",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g13404bb4d51d.json",
+"hash": "13404bb4d51d",
+"kernel": "6.12.23",
+"release": "6.12.23-android16-5-g13404bb4d51d-ab14275538-4k",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g174d20254551.json",
+"hash": "174d20254551",
+"kernel": "6.6.66",
+"release": "6.6.66-android15-8-g174d20254551-abogki436492307-4k",
+"devices": [
+"PKX110"
+],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g188c695beb6d.json",
+"hash": "188c695beb6d",
+"kernel": "6.12.23",
+"release": "6.12.23-android16-5-g188c695beb6d-ab14367805-4k",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g1b63040d0a34.json",
+"hash": "1b63040d0a34",
+"kernel": "6.1.118",
+"release": "6.1.118-android14-11-o-g1b63040d0a34",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g219783c2e80f.json",
+"hash": "219783c2e80f",
+"kernel": "6.1.75",
+"release": "6.1.75-android14-11-o-g219783c2e80f",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g21ef4a5677ee.json",
+"hash": "21ef4a5677ee",
+"kernel": "6.1.118",
+"release": "6.1.118-android14-11-o-g21ef4a5677ee",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g239209decfd3.json",
+"hash": "239209decfd3",
+"kernel": "6.1.75",
+"release": "6.1.75-android14-11-o-g239209decfd3",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g242e1a07f878.json",
+"hash": "242e1a07f878",
+"kernel": "6.12.69",
+"release": "6.12.69-android16-6-g242e1a07f878-ab15865446-4k",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g251cff3598e7.json",
+"hash": "251cff3598e7",
+"kernel": "6.1.75",
+"release": "6.1.75-android14-11-o-g251cff3598e7",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g26041213ac6c.json",
+"hash": "26041213ac6c",
+"kernel": "6.1.57",
+"release": "6.1.57-android14-11-o-g26041213ac6c",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g29d86c5fc9dd.json",
+"hash": "29d86c5fc9dd",
+"kernel": "6.6.66",
+"release": "6.6.66-android15-8-g29d86c5fc9dd-abogki428889875-4k",
+"devices": [
+"PJZ110",
+"PKJ110",
+"PKR110",
+"PKU110",
+"PKX110",
+"PLQ110",
+"RMX5010",
+"RMX5090"
+],
+"verified": true,
+"page_size": 4096
+},
+{
+"file": "g2b8edc801b38.json",
+"hash": "2b8edc801b38",
+"kernel": "6.1.118",
+"release": "6.1.118-android14-11-o-g2b8edc801b38",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g2c451f72f31e.json",
+"hash": "2c451f72f31e",
+"kernel": "6.1.118",
+"release": "6.1.118-android14-11-o-g2c451f72f31e",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g2ce7c9630210.json",
+"hash": "2ce7c9630210",
+"kernel": "6.1.141",
+"release": "6.1.141-android14-11-o-g2ce7c9630210",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g2e27e0290f77.json",
+"hash": "2e27e0290f77",
+"kernel": "6.1.25",
+"release": "6.1.25-android14-11-o-g2e27e0290f77",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g2e6b9c3812c5.json",
+"hash": "2e6b9c3812c5",
+"kernel": "6.6.118",
+"release": "6.6.118-android15-8-g2e6b9c3812c5-ab15114928-4k",
+"devices": [
+"OPD2409",
+"OPD2413",
+"PKH110",
+"PKH120"
+],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g302cb15749a8.json",
+"hash": "302cb15749a8",
+"kernel": "6.6.57",
+"release": "6.6.57-android15-8-g302cb15749a8-ab13157299-4k",
+"devices": [
+"OPD2413",
+"OPD2415"
+],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g34d6fda26c62.json",
+"hash": "34d6fda26c62",
+"kernel": "6.1.25",
+"release": "6.1.25-android14-11-o-g34d6fda26c62",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g3742d9981b02.json",
+"hash": "3742d9981b02",
+"kernel": "6.1.118",
+"release": "6.1.118-android14-11-o-g3742d9981b02",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g376529f3e739.json",
+"hash": "376529f3e739",
+"kernel": "6.12.58",
+"release": "6.12.58-android16-6-g376529f3e739-ab15072794-4k",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g3ad49445fda3.json",
+"hash": "3ad49445fda3",
+"kernel": "6.1.25",
+"release": "6.1.25-android14-11-o-g3ad49445fda3",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g3d0bad8161dd.json",
+"hash": "3d0bad8161dd",
+"kernel": "6.1.57",
+"release": "6.1.57-android14-11-o-g3d0bad8161dd",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g3f6bb9b3f46f.json",
+"hash": "3f6bb9b3f46f",
+"kernel": "6.1.25",
+"release": "6.1.25-android14-11-o-g3f6bb9b3f46f",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g41d58e50fc53.json",
+"hash": "41d58e50fc53",
+"kernel": "6.1.141",
+"release": "6.1.141-android14-11-o-g41d58e50fc53",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g44cce16ed2f1.json",
+"hash": "44cce16ed2f1",
+"kernel": "6.1.57",
+"release": "6.1.57-android14-11-o-g44cce16ed2f1",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g46428f7c0bc7.json",
+"hash": "46428f7c0bc7",
+"kernel": "6.1.75",
+"release": "6.1.75-android14-11-o-g46428f7c0bc7",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g47c8194d882f.json",
+"hash": "47c8194d882f",
+"kernel": "6.1.75",
+"release": "6.1.75-android14-11-o-g47c8194d882f",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g49e80b5f9255.json",
+"hash": "49e80b5f9255",
+"kernel": "6.1.118",
+"release": "6.1.118-android14-11-o-g49e80b5f9255",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g4abcb4fce2ee.json",
+"hash": "4abcb4fce2ee",
+"kernel": "6.1.118",
+"release": "6.1.118-android14-11-o-g4abcb4fce2ee",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g4c9c8979e2a7.json",
+"hash": "4c9c8979e2a7",
+"kernel": "6.1.75",
+"release": "6.1.75-android14-11-o-g4c9c8979e2a7",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g4dc61d72e02f.json",
+"hash": "4dc61d72e02f",
+"kernel": "6.6.66",
+"release": "6.6.66-android15-8-g4dc61d72e02f-abogki415959920-4k",
+"devices": [
+"PJZ110",
+"PKR110"
+],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g54d4b575ebf6.json",
+"hash": "54d4b575ebf6",
+"kernel": "6.1.75",
+"release": "6.1.75-android14-11-o-g54d4b575ebf6",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g54e396734c5c.json",
+"hash": "54e396734c5c",
+"kernel": "6.1.57",
+"release": "6.1.57-android14-11-o-g54e396734c5c",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g5527c4820255.json",
+"hash": "5527c4820255",
+"kernel": "6.1.118",
+"release": "6.1.118-android14-11-o-g5527c4820255",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g55db199191cb.json",
+"hash": "55db199191cb",
+"kernel": "6.1.57",
+"release": "6.1.57-android14-11-o-g55db199191cb",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g55ddfc0224a4.json",
+"hash": "55ddfc0224a4",
+"kernel": "6.1.25",
+"release": "6.1.25-android14-11-o-g55ddfc0224a4",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g57a5efbf4092.json",
+"hash": "57a5efbf4092",
+"kernel": "6.1.118",
+"release": "6.1.118-android14-11-o-g57a5efbf4092",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g57d41b8ab6d5.json",
+"hash": "57d41b8ab6d5",
+"kernel": "6.1.75",
+"release": "6.1.75-android14-11-o-g57d41b8ab6d5",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g5a0ffb447c1d.json",
+"hash": "5a0ffb447c1d",
+"kernel": "6.6.89",
+"release": "6.6.89-android15-8-g5a0ffb447c1d-ab13771415-4k",
+"devices": [
+"OPD2409",
+"OPD2413",
+"PKH110",
+"PKH120"
+],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g5cdab3b518c1.json",
+"hash": "5cdab3b518c1",
+"kernel": "6.1.141",
+"release": "6.1.141-android14-11-o-g5cdab3b518c1",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g5fd39602326e.json",
+"hash": "5fd39602326e",
+"kernel": "6.12.69",
+"release": "6.12.69-android16-6-g5fd39602326e-ab16372235-4k",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g5fdca6c82a74.json",
+"hash": "5fdca6c82a74",
+"kernel": "6.1.141",
+"release": "6.1.141-android14-11-o-g5fdca6c82a74",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g605f7b2d1590.json",
+"hash": "605f7b2d1590",
+"kernel": "6.1.25",
+"release": "6.1.25-android14-11-o-g605f7b2d1590",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g619c2feecf69.json",
+"hash": "619c2feecf69",
+"kernel": "6.1.118",
+"release": "6.1.118-android14-11-o-g619c2feecf69",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g64180ab070e5.json",
+"hash": "64180ab070e5",
+"kernel": "6.1.118",
+"release": "6.1.118-android14-11-o-g64180ab070e5",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g6567d1f5c5e2.json",
+"hash": "6567d1f5c5e2",
+"kernel": "6.1.118",
+"release": "6.1.118-android14-11-o-g6567d1f5c5e2",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g659d588fa0da.json",
+"hash": "659d588fa0da",
+"kernel": "6.1.141",
+"release": "6.1.141-android14-11-o-g659d588fa0da",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g6654e2409645.json",
+"hash": "6654e2409645",
+"kernel": "6.1.118",
+"release": "6.1.118-android14-11-o-g6654e2409645",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g66975c18464e.json",
+"hash": "66975c18464e",
+"kernel": "6.1.57",
+"release": "6.1.57-android14-11-o-g66975c18464e",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g6a787869c3a3.json",
+"hash": "6a787869c3a3",
+"kernel": "6.1.57",
+"release": "6.1.57-android14-11-o-g6a787869c3a3",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g6a9c89554a16.json",
+"hash": "6a9c89554a16",
+"kernel": "6.1.118",
+"release": "6.1.118-android14-11-o-g6a9c89554a16",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g6ed3e67335d5.json",
+"hash": "6ed3e67335d5",
+"kernel": "6.1.141",
+"release": "6.1.141-android14-11-o-g6ed3e67335d5",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g6f2ada5b5e10.json",
+"hash": "6f2ada5b5e10",
+"kernel": "6.1.118",
+"release": "6.1.118-android14-11-o-g6f2ada5b5e10",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g6f536bf5a479.json",
+"hash": "6f536bf5a479",
+"kernel": "6.1.57",
+"release": "6.1.57-android14-11-o-g6f536bf5a479",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g7598c3221214.json",
+"hash": "7598c3221214",
+"kernel": "6.1.141",
+"release": "6.1.141-android14-11-o-g7598c3221214",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g7686544424c6.json",
+"hash": "7686544424c6",
+"kernel": "6.1.118",
+"release": "6.1.118-android14-11-o-g7686544424c6",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g7704a1ae279b.json",
+"hash": "7704a1ae279b",
+"kernel": "6.12.58",
+"release": "6.12.58-android16-6-g7704a1ae279b-ab15213644-4k",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g778e4490e346.json",
+"hash": "778e4490e346",
+"kernel": "6.1.118",
+"release": "6.1.118-android14-11-o-g778e4490e346",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g78fd88bfca4b.json",
+"hash": "78fd88bfca4b",
+"kernel": "6.1.25",
+"release": "6.1.25-android14-11-o-g78fd88bfca4b",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g78ff3c4bea38.json",
+"hash": "78ff3c4bea38",
+"kernel": "6.1.157",
+"release": "6.1.157-android14-11-o-g78ff3c4bea38",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g793be1030a55.json",
+"hash": "793be1030a55",
+"kernel": "6.1.57",
+"release": "6.1.57-android14-11-o-g793be1030a55",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g7b1f455c7143.json",
+"hash": "7b1f455c7143",
+"kernel": "6.6.57",
+"release": "6.6.57-android15-8-g7b1f455c7143-ab13591283-4k",
+"devices": [
+"OPD2409",
+"OPD2413",
+"OPD2415",
+"PKH110",
+"PKH120"
+],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g7c8a9abc533f.json",
+"hash": "7c8a9abc533f",
+"kernel": "6.1.118",
+"release": "6.1.118-android14-11-o-g7c8a9abc533f",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g7cdd565ce1ed.json",
+"hash": "7cdd565ce1ed",
+"kernel": "6.1.157",
+"release": "6.1.157-android14-11-o-g7cdd565ce1ed",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g7cddc8f99e91.json",
+"hash": "7cddc8f99e91",
+"kernel": "6.1.75",
+"release": "6.1.75-android14-11-o-g7cddc8f99e91",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g7e1f3c083cc6.json",
+"hash": "7e1f3c083cc6",
+"kernel": "6.6.89",
+"release": "6.6.89-android15-8-g7e1f3c083cc6-abogki467167594-4k",
+"devices": [
+"PJZ110",
+"PKJ110",
+"PKR110",
+"PKU110",
+"PKX110",
+"PLQ110",
+"RMX5010",
+"RMX5090"
+],
+"verified": true,
+"page_size": 4096
+},
+{
+"file": "g7f57ab97c2cc.json",
+"hash": "7f57ab97c2cc",
+"kernel": "6.1.57",
+"release": "6.1.57-android14-11-o-g7f57ab97c2cc",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g7fcbffcad3e1.json",
+"hash": "7fcbffcad3e1",
+"kernel": "6.18.21",
+"release": "6.18.21-android17-5-g7fcbffcad3e1-ab16353812-4k",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g844001fb8721.json",
+"hash": "844001fb8721",
+"kernel": "6.12.38",
+"release": "6.12.38-android16-5-g844001fb8721-ab14552068-4k",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g870125e6f016.json",
+"hash": "870125e6f016",
+"kernel": "6.1.57",
+"release": "6.1.57-android14-11-o-g870125e6f016",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g8dade92b4f59.json",
+"hash": "8dade92b4f59",
+"kernel": "6.1.25",
+"release": "6.1.25-android14-11-o-g8dade92b4f59",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g8e4160e371e5.json",
+"hash": "8e4160e371e5",
+"kernel": "6.1.118",
+"release": "6.1.118-android14-11-o-g8e4160e371e5",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g93e223c276e7.json",
+"hash": "93e223c276e7",
+"kernel": "6.6.118",
+"release": "6.6.118-android15-8-g93e223c276e7-abogki500782043-4k",
+"devices": [
+"PJZ110",
+"PKJ110",
+"PKR110",
+"PKU110",
+"PKX110",
+"PLQ110",
+"RMX5010",
+"RMX5090"
+],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g96906c366ea0.json",
+"hash": "96906c366ea0",
+"kernel": "6.1.75",
+"release": "6.1.75-android14-11-o-g96906c366ea0",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g97a9aaefab9a.json",
+"hash": "97a9aaefab9a",
+"kernel": "6.6.89",
+"release": "6.6.89-android15-8-g97a9aaefab9a-ab14519050-4k",
+"devices": [
+"OPD2409",
+"OPD2413",
+"PKH110",
+"PKH120"
+],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g984c12362a16.json",
+"hash": "984c12362a16",
+"kernel": "6.1.141",
+"release": "6.1.141-android14-11-o-g984c12362a16",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g9a3d0e631104.json",
+"hash": "9a3d0e631104",
+"kernel": "6.1.75",
+"release": "6.1.75-android14-11-o-g9a3d0e631104",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "g9bc34d5b0c79.json",
+"hash": "9bc34d5b0c79",
+"kernel": "6.6.118",
+"release": "6.6.118-android15-8-g9bc34d5b0c79-abogki537459655-4k",
+"devices": [
+"PJZ110",
+"PKJ110",
+"PKR110",
+"PKU110",
+"PKX110",
+"PLQ110",
+"RMX5010",
+"RMX5090"
+],
+"verified": true,
+"page_size": 4096
+},
+{
+"file": "g9f7acd01cdbc.json",
+"hash": "9f7acd01cdbc",
+"kernel": "6.1.141",
+"release": "6.1.141-android14-11-o-g9f7acd01cdbc",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "ga0afb1534fae.json",
+"hash": "a0afb1534fae",
+"kernel": "6.1.75",
+"release": "6.1.75-android14-11-o-ga0afb1534fae",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "ga14fa26d6eea.json",
+"hash": "a14fa26d6eea",
+"kernel": "6.1.141",
+"release": "6.1.141-android14-11-o-ga14fa26d6eea",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "ga23ceff5d55d.json",
+"hash": "a23ceff5d55d",
+"kernel": "6.1.57",
+"release": "6.1.57-android14-11-o-ga23ceff5d55d",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "ga8f88ad96df3.json",
+"hash": "a8f88ad96df3",
+"kernel": "6.12.23",
+"release": "6.12.23-android16-5-ga8f88ad96df3-ab13929693-4k",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "ga9886ad003b1.json",
+"hash": "a9886ad003b1",
+"kernel": "6.1.75",
+"release": "6.1.75-android14-11-o-ga9886ad003b1",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "gaaea89a7f077.json",
+"hash": "aaea89a7f077",
+"kernel": "6.1.118",
+"release": "6.1.118-android14-11-o-gaaea89a7f077",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "gac2e718ebee6.json",
+"hash": "ac2e718ebee6",
+"kernel": "6.1.118",
+"release": "6.1.118-android14-11-o-gac2e718ebee6",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "gb0878e0704d9.json",
+"hash": "b0878e0704d9",
+"kernel": "6.1.141",
+"release": "6.1.141-android14-11-o-gb0878e0704d9",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "gb1422e39c313.json",
+"hash": "b1422e39c313",
+"kernel": "6.6.118",
+"release": "6.6.118-android15-8-gb1422e39c313-abogki552867473-4k",
+"devices": [
+"PJZ110",
+"PKJ110",
+"PKU110",
+"PKX110",
+"PLQ110",
+"RMX5010",
+"RMX5090"
+],
+"verified": true,
+"page_size": 4096
+},
+{
+"file": "gb2a876903b49.json",
+"hash": "b2a876903b49",
+"kernel": "6.12.23",
+"release": "6.12.23-android16-5-gb2a876903b49-ab14541642-4k",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "gb3c173388f97.json",
+"hash": "b3c173388f97",
+"kernel": "6.1.118",
+"release": "6.1.118-android14-11-o-gb3c173388f97",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "gb5f0c188ea2a.json",
+"hash": "b5f0c188ea2a",
+"kernel": "6.6.30",
+"release": "6.6.30-android15-8-gb5f0c188ea2a-ab12656338-4k",
+"devices": [
+"PJZ110"
+],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "gb6893081c037.json",
+"hash": "b6893081c037",
+"kernel": "6.1.141",
+"release": "6.1.141-android14-11-o-gb6893081c037",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "gba3bcfd39307.json",
+"hash": "ba3bcfd39307",
+"kernel": "6.6.66",
+"release": "6.6.66-android15-8-gba3bcfd39307-abogki413159095-4k",
+"devices": [
+"PKX110"
+],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "gbb683b321e0c.json",
+"hash": "bb683b321e0c",
+"kernel": "6.1.157",
+"release": "6.1.157-android14-11-o-gbb683b321e0c",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "gbc50256769da.json",
+"hash": "bc50256769da",
+"kernel": "6.1.25",
+"release": "6.1.25-android14-11-o-gbc50256769da",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "gbc77d52e878b.json",
+"hash": "bc77d52e878b",
+"kernel": "6.1.75",
+"release": "6.1.75-android14-11-o-gbc77d52e878b",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "gbe6292a1543d.json",
+"hash": "be6292a1543d",
+"kernel": "6.12.38",
+"release": "6.12.38-android16-5-gbe6292a1543d-ab14525421-4k",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "gc4127a25dcf3.json",
+"hash": "c4127a25dcf3",
+"kernel": "6.6.118",
+"release": "6.6.118-android15-8-gc4127a25dcf3-ab15863337-4k",
+"devices": [
+"OPD2409",
+"OPD2413",
+"PKH110",
+"PKH120"
+],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "gc4191d0c4ea7.json",
+"hash": "c4191d0c4ea7",
+"kernel": "6.1.57",
+"release": "6.1.57-android14-11-o-gc4191d0c4ea7",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "gc6f5283046c6.json",
+"hash": "c6f5283046c6",
+"kernel": "6.6.30",
+"release": "6.6.30-android15-8-gc6f5283046c6-ab12364222-4k",
+"devices": [
+"PJZ110"
+],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "gc97d2528120a.json",
+"hash": "c97d2528120a",
+"kernel": "6.1.118",
+"release": "6.1.118-android14-11-o-gc97d2528120a",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "gcab0c6111313.json",
+"hash": "cab0c6111313",
+"kernel": "6.1.118",
+"release": "6.1.118-android14-11-o-gcab0c6111313",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "gcd200371728a.json",
+"hash": "cd200371728a",
+"kernel": "6.1.118",
+"release": "6.1.118-android14-11-o-gcd200371728a",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "gd2a6093d5589.json",
+"hash": "d2a6093d5589",
+"kernel": "6.1.141",
+"release": "6.1.141-android14-11-o-gd2a6093d5589",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "gd43086512890.json",
+"hash": "d43086512890",
+"kernel": "6.6.66",
+"release": "6.6.66-android15-8-gd43086512890-abogki423825152-4k",
+"devices": [
+"PKJ110",
+"PKU110",
+"PKX110"
+],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "gdb34703cc893.json",
+"hash": "db34703cc893",
+"kernel": "6.1.157",
+"release": "6.1.157-android14-11-o-gdb34703cc893",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "gdbbbe9ebaaa8.json",
+"hash": "dbbbe9ebaaa8",
+"kernel": "6.1.75",
+"release": "6.1.75-android14-11-o-gdbbbe9ebaaa8",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "gdc1f87dd9a69.json",
+"hash": "dc1f87dd9a69",
+"kernel": "6.1.118",
+"release": "6.1.118-android14-11-o-gdc1f87dd9a69",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "gde312cf5bc85.json",
+"hash": "de312cf5bc85",
+"kernel": "6.1.118",
+"release": "6.1.118-android14-11-o-gde312cf5bc85",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "ge2f97ae7184b.json",
+"hash": "e2f97ae7184b",
+"kernel": "6.1.75",
+"release": "6.1.75-android14-11-o-ge2f97ae7184b",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "ge5c51eb8e2dd.json",
+"hash": "e5c51eb8e2dd",
+"kernel": "6.1.118",
+"release": "6.1.118-android14-11-o-ge5c51eb8e2dd",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "ge6e1b4945763.json",
+"hash": "e6e1b4945763",
+"kernel": "6.1.157",
+"release": "6.1.157-android14-11-o-ge6e1b4945763",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "ge9a81736fafc.json",
+"hash": "e9a81736fafc",
+"kernel": "6.1.141",
+"release": "6.1.141-android14-11-o-ge9a81736fafc",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "ge9ca99e9dc8f.json",
+"hash": "e9ca99e9dc8f",
+"kernel": "6.1.141",
+"release": "6.1.141-android14-11-o-ge9ca99e9dc8f",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "gefc829bc6fad.json",
+"hash": "efc829bc6fad",
+"kernel": "6.1.118",
+"release": "6.1.118-android14-11-o-gefc829bc6fad",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "gf0bde7fef0bf.json",
+"hash": "f0bde7fef0bf",
+"kernel": "6.1.57",
+"release": "6.1.57-android14-11-o-gf0bde7fef0bf",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "gf12b379cb280.json",
+"hash": "f12b379cb280",
+"kernel": "6.1.25",
+"release": "6.1.25-android14-11-o-gf12b379cb280",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "gf4dc45704e54.json",
+"hash": "f4dc45704e54",
+"kernel": "6.6.89",
+"release": "6.6.89-android15-8-gf4dc45704e54-abogki446052083-4k",
+"devices": [
+"PJZ110",
+"PKJ110",
+"PKR110",
+"PKU110",
+"PKX110",
+"PLQ110",
+"RMX5010",
+"RMX5090"
+],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "gf57640fa3b75.json",
+"hash": "f57640fa3b75",
+"kernel": "6.1.118",
+"release": "6.1.118-android14-11-o-gf57640fa3b75",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "gf798453b4f39.json",
+"hash": "f798453b4f39",
+"kernel": "6.1.118",
+"release": "6.1.118-android14-11-o-gf798453b4f39",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "gf91e29a33e7e.json",
+"hash": "f91e29a33e7e",
+"kernel": "6.1.57",
+"release": "6.1.57-android14-11-o-gf91e29a33e7e",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "gf957accaf563.json",
+"hash": "f957accaf563",
+"kernel": "6.18.21",
+"release": "6.18.21-android17-5-gf957accaf563-ab15926176-4k",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "gfc2eac419e6e.json",
+"hash": "fc2eac419e6e",
+"kernel": "6.1.57",
+"release": "6.1.57-android14-11-o-gfc2eac419e6e",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "gfe1742ea9443.json",
+"hash": "fe1742ea9443",
+"kernel": "6.1.141",
+"release": "6.1.141-android14-11-o-gfe1742ea9443",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "gfe18e1a67d8e.json",
+"hash": "fe18e1a67d8e",
+"kernel": "6.1.75",
+"release": "6.1.75-android14-11-o-gfe18e1a67d8e",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "gff429b5364d8.json",
+"hash": "ff429b5364d8",
+"kernel": "6.1.141",
+"release": "6.1.141-android14-11-o-gff429b5364d8",
+"devices": [],
+"verified": false,
+"page_size": 4096
+},
+{
+"file": "gffc54a6d2287.json",
+"hash": "ffc54a6d2287",
+"kernel": "6.1.141",
+"release": "6.1.141-android14-11-o-gffc54a6d2287",
+"devices": [],
+"verified": false,
+"page_size": 4096
+}
+]
+}

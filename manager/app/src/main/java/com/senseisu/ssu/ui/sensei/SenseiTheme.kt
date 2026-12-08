@@ -1,6 +1,9 @@
 package com.senseisu.ssu.ui.sensei
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -501,4 +504,26 @@ fun SenseiSectionBadge(text: String, modifier: Modifier = Modifier) {
             letterSpacing = 1.6.sp,
         )
     }
+}
+
+// ── 底部留白 ──────────────────────────────────────────────
+/**
+ * 页面底部应该留出的空间。
+ *
+ * 底部栏是 FloatingBottomBar 浮层（MainActivity 里以 AnimatedVisibility 叠在内容上），
+ * 不占布局空间，所以每个页面得自己把这块让出来，否则最后一行内容会被盖住。
+ *
+ * 计算方式与 SettingScreen 保持一致：
+ *   系统导航栏高度 + (底栏启用 ? 112dp : 0)
+ *
+ * 底栏禁用时只让出导航栏，不然会多出一大片空白。
+ */
+@androidx.compose.runtime.Composable
+fun senseiBottomInset(): androidx.compose.ui.unit.Dp {
+    val enabled = com.senseisu.ssu.ui.LocalNavBarEnabled.current
+    val hidden = enabled?.value == false
+    val sys = WindowInsets.navigationBars
+        .asPaddingValues()
+        .calculateBottomPadding()
+    return sys + if (hidden) 0.dp else 112.dp
 }

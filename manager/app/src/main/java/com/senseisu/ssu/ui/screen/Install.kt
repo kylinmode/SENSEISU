@@ -334,6 +334,8 @@ private fun InstallContent(navigator: DestinationsNavigator, showChrome: Boolean
                     )
                 }
             }
+            // 底部栏是浮层，这里给最后一行让出空间，否则会被盖住
+            Spacer(Modifier.height(com.senseisu.ssu.ui.sensei.senseiBottomInset()))
         }
     }
 }

@@ -338,6 +338,12 @@ fun SenseiHomeScreen(navigator: DestinationsNavigator, bottomInnerPadding: Dp = 
 
 @Composable
 private fun TitleBar(onLock: () -> Unit, susfsSupported: Boolean) {
+    // 窄屏必须让标题和徽章让位，否则 Row 会溢出，最右边的电源菜单被裁到屏幕外。
+    // 阈值按固定元素宽度反推：光环 22 + 间距 8 + 徽章 ~111 + 图标 38×2 + 间距 ~10 ≈ 227dp，
+    // 再留 165dp 给 30sp 的 "Sensei SU"，可用宽度需要 392dp → 屏宽 424dp 以上才显示徽章。
+    val screenWidthDp = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
+    val showBadge = screenWidthDp >= 424
+
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -347,18 +353,25 @@ private fun TitleBar(onLock: () -> Unit, susfsSupported: Boolean) {
         Spacer(Modifier.width(8.dp))
         Text(
             "Sensei SU",
+            // weight(1f) 让标题吃掉所有剩余空间并按需省略，
+            // 右侧图标因此永远是「按自身宽度排在末尾」，不会被挤出屏幕。
+            modifier = Modifier.weight(1f),
             color = Sensei.Ink,
             fontSize = 30.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = 0.5.sp,
+            maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
         )
-        Spacer(Modifier.width(10.dp))
-        SenseiOnlyBadge()
-        Spacer(Modifier.weight(1f))
-        if (susfsSupported) {
-            IconAction(Icons.Filled.VerifiedUser, onLock)
-            Spacer(Modifier.width(6.dp))
+        if (showBadge) {
+            Spacer(Modifier.width(10.dp))
+            SenseiOnlyBadge()
         }
+        if (susfsSupported) {
+            Spacer(Modifier.width(6.dp))
+            IconAction(Icons.Filled.VerifiedUser, onLock)
+        }
+        Spacer(Modifier.width(2.dp))
         PowerMenu()
     }
 }
